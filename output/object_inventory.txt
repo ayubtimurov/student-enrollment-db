@@ -1,0 +1,21 @@
+             object_type              | count 
+--------------------------------------+-------
+ Tables                               |    22
+ Views                                |    13
+ Materialized views                   |     1
+ Domains                              |     4
+ Functions                            |    24
+ Trigger functions                    |    10
+ Stored procedures                    |     6
+ Triggers                             |    10
+ Primary keys                         |    22
+ Foreign keys                         |    35
+ Unique constraints                   |    17
+ Check constraints (tables + domains) |    72
+ Exclusion constraints                |     1
+ Indexes (all)                        |    63
+ Row-level security policies          |    31
+ Tables with RLS enabled              |     9
+ Group roles (ur_*)                   |     4
+ Demo roles (demo_*)                  |     4
+

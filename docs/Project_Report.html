@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Designing and Implementing a Student Enrollment and Academic Records Database</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 18mm 18mm;
+          @bottom-center { content: counter(page); font: 9pt "DejaVu Sans", Arial, sans-serif; color: #7b8794; } }
+  @page :first { @bottom-center { content: none; } }
+  @page wide { size: A4 landscape; margin: 10mm 10mm 12mm 10mm; }
+  :root { --ink: #1f2933; --muted: #52606d; --accent: #2f6fb2; --line: #cbd2d9; --soft: #f0f4f8; }
+  html { font-size: 10.5pt; }
+  body { font-family: "DejaVu Serif", Georgia, "Times New Roman", serif; color: var(--ink); line-height: 1.45;
+         max-width: 178mm; margin: 0 auto; }
+  h1, h2, h3, h4, .title-page, table, .caption, .toc, figcaption, .box-title {
+         font-family: "DejaVu Sans", "Helvetica Neue", Arial, sans-serif; }
+  h1 { font-size: 17pt; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 3pt;
+       margin: 0 0 10pt; break-before: page; }
+  h2 { font-size: 12.5pt; margin: 16pt 0 6pt; color: #243b53; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; color: #334e68; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 8pt 0; padding-left: 18pt; }
+  li { margin-bottom: 2pt; }
+  code { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 8.6pt; background: var(--soft);
+         padding: 0 2pt; border-radius: 2pt; }
+  pre { font-family: "DejaVu Sans Mono", Menlo, Consolas, monospace; font-size: 7.4pt; line-height: 1.3;
+        background: #f7f9fb; border: 1px solid #e1e7ed; border-left: 3px solid var(--accent); padding: 6pt 8pt;
+        white-space: pre; overflow: hidden; margin: 4pt 0 10pt; }
+  pre.sql { border-left-color: #2f8a48; background: #f6fbf7; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 8.4pt; break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { background: #243b53; color: #fff; text-align: left; padding: 3pt 5pt; font-weight: 600; }
+  td { border-bottom: 1px solid #e4e7eb; padding: 2.5pt 5pt; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  tr.total td { font-weight: 700; border-top: 1.5px solid #243b53; }
+  td.pass { color: #1e7b34; font-weight: 700; } td.fail { color: #b42318; font-weight: 700; }
+  table.tests { font-size: 7.8pt; } table.tests td { padding: 1.6pt 5pt; }
+  .twocol { display: flex; gap: 10pt; } .twocol table { width: 50%; }
+  .caption, figcaption { font-size: 8.5pt; color: var(--muted); text-align: center; margin: 2pt 0 12pt; font-style: italic; }
+  figure { margin: 6pt 0 12pt; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; }
+  .wide { page: wide; break-before: page; break-after: page; text-align: center; }
+  .wide img { width: 100%; max-height: 180mm; object-fit: contain; }
+  .wide h1 { break-before: auto; text-align: left; font-size: 14pt; }
+  .box { border: 1px solid var(--line); border-radius: 4pt; padding: 7pt 10pt; margin: 6pt 0 10pt; background: #fbfcfd;
+         break-inside: avoid; }
+  .box-title { font-weight: 700; font-size: 9pt; color: var(--accent); margin-bottom: 3pt; text-transform: uppercase;
+               letter-spacing: .04em; }
+  .ra { font-family: "DejaVu Serif", serif; font-size: 10pt; background: #fbfaf5; border-left: 3px solid #c07a12;
+        padding: 5pt 9pt; margin: 3pt 0 9pt; }
+  .relschema p { margin: 0 0 3pt; font-size: 9pt; text-align: left; font-family: "DejaVu Sans Mono", monospace; }
+  .relschema .ref { font-size: 7pt; color: var(--accent); }
+  .muted { color: var(--muted); }
+  .nobreak { break-inside: avoid; }
+  /* title page */
+  .title-page { height: 245mm; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+  .title-page .uni { font-size: 12pt; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-top: 14mm; }
+  .title-page .course { font-size: 11pt; margin-top: 6pt; }
+  .title-page .kind { font-size: 10pt; color: var(--accent); letter-spacing: .25em; text-transform: uppercase; margin-top: 30mm; }
+  .title-page .main { font-size: 23pt; font-weight: 700; line-height: 1.25; color: #102a43; margin: 8pt 12mm 0; }
+  .title-page .sub { font-size: 11pt; color: var(--muted); margin-top: 10pt; }
+  .title-page table { width: 135mm; margin: 0 auto; font-size: 10.5pt; }
+  .title-page table td { border: none; padding: 3pt 6pt; background: none !important; }
+  .title-page table td:first-child { text-align: right; color: var(--muted); width: 42%; }
+  .title-page table td:last-child { text-align: left; font-weight: 600; }
+  .toc { font-size: 10pt; } .toc ol { list-style: none; padding-left: 0; } .toc ol ol { padding-left: 16pt; }
+  .toc li { margin: 2.5pt 0; } .toc a { color: var(--ink); text-decoration: none; }
+  .abstract { font-size: 10pt; }
+  a { color: var(--accent); }
+  .kw { font-size: 9pt; color: var(--muted); }
+  .flow { width: 100%; max-width: 165mm; }
+  @media print { body { max-width: none; } }
+</style>
+</head>
+<body>
+
+<!-- ============================================================== TITLE PAGE -->
+<section class="title-page">
+  <div>
+    <div class="course" style="margin-top:14mm">Course: <b>Modeling and Database Systems</b></div>
+    <div class="kind">Course Project Report</div>
+    <div class="main">Designing and Implementing a Student Enrollment and Academic Records Database</div>
+    <div class="sub">Conceptual, logical and physical design &middot; PostgreSQL implementation &middot; testing and evaluation</div>
+  </div>
+  <table>
+    <tr><td>Student:</td><td>Ayub Timurov</td></tr>
+    <tr><td>Group:</td><td>Computer Science</td></tr>
+    <tr><td>Supervisor:</td><td>Odina Kholiqov</td></tr>
+    <tr><td>Submission date:</td><td>December 14, 2026</td></tr>
+    <tr><td>DBMS:</td><td>PostgreSQL 18 (compatible with 16+)</td></tr>
+  </table>
+  <div></div>
+</section>
+
+<!-- ============================================================== ABSTRACT + TOC -->
+<h1 id="abstract" style="break-before: page">Abstract</h1>
+<div class="abstract">
+<p>This report documents the complete design and implementation of a relational database that supports student
+enrollment and the keeping of academic records at a university. The work follows the classical database design
+methodology: requirements analysis and business rules, a conceptual Entity&ndash;Relationship model (Chen notation,
+including a weak entity, an ISA hierarchy, a recursive relationship and associative entities), mapping to a logical
+relational schema, normalisation to Boyce&ndash;Codd Normal Form, and a physical implementation in PostgreSQL.</p>
+<p>The implemented database (<code>university_records</code>, schema <code>academic</code>) contains
+22 tables, 13 views and a materialized view, 4 domains,
+24 functions, 6 stored procedures and 10 triggers. Business
+rules (prerequisites, timetable clashes, capacity with a FIFO waiting list, credit limits, holds, add/drop and withdrawal
+deadlines, grade posting, GPA with grade replacement, academic standing, degree audit and honours) are enforced
+inside the database, so that no client application can bypass them. Security is implemented with group roles,
+column-level privileges and 31 row-level security policies. Concurrency safety of
+registration is demonstrated with two simultaneous sessions competing for the last seat.</p>
+<p>A deterministic generator produces a realistic data set (22,270 rows) by simulating ten academic terms of a
+fictional university. Thirty analytical SQL queries (window functions, recursive queries, relational division,
+grouping sets, LATERAL joins, JSON) answer typical registrar questions, and an automated suite of
+85 test cases verifies the constraints, triggers, procedures and security model: 85 of
+85 pass.</p>
+<p class="kw"><b>Keywords:</b> ER modelling, relational model, normalisation, BCNF, PostgreSQL, PL/pgSQL, triggers,
+stored procedures, row-level security, transactions, concurrency control, indexing.</p>
+</div>
+
+<div class="toc">
+<h2>Contents</h2>
+<ol>
+  <li><a href="#intro">1&nbsp;&nbsp;Introduction</a></li>
+  <li><a href="#research">2&nbsp;&nbsp;Analysis of existing solutions</a></li>
+  <li><a href="#req">3&nbsp;&nbsp;Requirements and business rules</a></li>
+  <li><a href="#conceptual">4&nbsp;&nbsp;Conceptual design (ER model)</a></li>
+  <li><a href="#logical">5&nbsp;&nbsp;Logical design (relational schema)</a></li>
+  <li><a href="#normal">6&nbsp;&nbsp;Normalisation</a></li>
+  <li><a href="#ra">7&nbsp;&nbsp;Relational algebra</a></li>
+  <li><a href="#physical">8&nbsp;&nbsp;Physical design and implementation</a></li>
+  <li><a href="#security">9&nbsp;&nbsp;Security model</a></li>
+  <li><a href="#tx">10&nbsp;&nbsp;Transactions and concurrency</a></li>
+  <li><a href="#indexes">11&nbsp;&nbsp;Indexing and performance</a></li>
+  <li><a href="#data">12&nbsp;&nbsp;Sample data</a></li>
+  <li><a href="#queries">13&nbsp;&nbsp;Queries and reports</a></li>
+  <li><a href="#testing">14&nbsp;&nbsp;Testing</a></li>
+  <li><a href="#conclusion">15&nbsp;&nbsp;Conclusion</a></li>
+  <li><a href="#refs">References</a></li>
+  <li><a href="#appendix">Appendix A &ndash; How to build and run &middot; Appendix B &ndash; Project files &middot;
+      Appendix C &ndash; Error codes &middot; Appendix D &ndash; Complete test results</a></li>
+</ol>
+</div>
+
+<!-- ============================================================== 1 INTRODUCTION -->
+<h1 id="intro">1&nbsp;&nbsp;Introduction</h1>
+<h2>1.1 Problem statement</h2>
+<p>Every university has to answer the same questions many times a day: which courses may this student take next
+term, is there still a seat in this section, which students are on the waiting list, what is the student's GPA, is
+the student in good academic standing, and has the student completed every requirement of the degree? These
+questions touch many kinds of data &ndash; people, departments, programmes, courses and their prerequisites, terms,
+sections, timetables, rooms, registrations, assessments and grades &ndash; and the answers must be correct even when
+hundreds of students register at the same moment.</p>
+<p>The goal of this project is to design and implement a relational database that stores this information without
+redundancy, keeps it consistent by enforcing the university's rules in the database itself, protects personal data,
+and answers the typical questions of students, instructors, the registrar and management efficiently.</p>
+
+<h2>1.2 Objectives</h2>
+<ol>
+  <li>Analyse comparable public projects and course specifications and identify their weaknesses (Section 2).</li>
+  <li>Specify functional requirements and the business rules of enrollment and academic records (Section 3).</li>
+  <li>Build a conceptual ER model and map it to a relational schema in BCNF (Sections 4&ndash;6).</li>
+  <li>Implement the schema in PostgreSQL with declarative constraints, triggers, functions, stored procedures and
+      views; enforce every business rule at database level (Section 8).</li>
+  <li>Implement role-based security with column privileges and row-level security (Section 9).</li>
+  <li>Guarantee correct behaviour under concurrent registration (Section 10) and justify the indexes (Section 11).</li>
+  <li>Populate the database with realistic data, write analytical queries and verify the design with automated tests
+      (Sections 12&ndash;14).</li>
+</ol>
+
+<h2>1.3 Scope</h2>
+<p>Included: people (students, instructors, staff), departments, degree programmes and their curricula, courses and
+recursive prerequisites, academic calendar, classrooms, course sections with weekly meetings, registration with
+waiting lists and holds, assessments and scores, final grades, grade changes with an audit trail, term GPA and
+cumulative GPA, academic standing, degree audit and degree award with honours. Excluded: finance (tuition and
+payments), admissions processing, housing, and timetable optimisation &ndash; these would be separate subsystems that
+can be connected through the <code>student_hold</code> table (e.g. a financial hold blocks registration).</p>
+
+<h2>1.4 Tools and environment</h2>
+<table class="data">
+<thead><tr><th>Component</th><th>Choice</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>DBMS</td><td>PostgreSQL 18 (runs on 16+)</td><td>Standard SQL, PL/pgSQL, exclusion constraints, row-level security, generated columns, rich indexing</td></tr>
+<tr><td>Procedural code</td><td>PL/pgSQL and SQL functions</td><td>Business rules executed close to the data, in the same transaction</td></tr>
+<tr><td>Data generation</td><td>Python 3 (standard library only)</td><td>Deterministic simulation (fixed random seed) produces identical data on every build</td></tr>
+<tr><td>Diagrams</td><td>Own Python script producing SVG</td><td>Diagrams are generated by a script from a schema description that matches the implemented tables column by column</td></tr>
+<tr><td>Automation</td><td>Bash build script, psql</td><td>One command rebuilds the database, runs all tests, queries and benchmarks</td></tr>
+</tbody></table>
+
+<!-- ============================================================== 2 RESEARCH -->
+<h1 id="research">2&nbsp;&nbsp;Analysis of existing solutions</h1>
+<p>Before designing, publicly available projects with the same or a similar title and several university course
+specifications for the same kind of project were studied. Four GitHub repositories were examined at source-code level;
+the course specifications were used to identify what a complete solution is expected to contain.</p>
+
+<h2>2.1 Reviewed projects and specifications</h2>
+<table class="data">
+<thead><tr><th style="width:23%">Source</th><th style="width:30%">Content</th><th>Weaknesses found / lessons</th></tr></thead>
+<tbody>
+<tr><td>msmrexe / postgres-course-registration-system [1]</td><td>PostgreSQL schema, registration logic in PL/pgSQL functions, helper views</td>
+<td>Rules live only in functions, no triggers, so a direct <code>INSERT</code> bypasses them; total credits stored redundantly in the student table; time conflicts detected only by equal time-slot ids (partial overlaps missed); capacity checked without locking (race condition); no protection against prerequisite cycles; grades not constrained.</td></tr>
+<tr><td>Navee-lab / university-sql-project [2]</td><td>Basic tables and example queries</td>
+<td>No UNIQUE constraints on natural keys; grades are free text; the GPA <code>CASE</code> ignores +/&minus; grades and F; grouping by student name instead of key.</td></tr>
+<tr><td>Sundra731 / Week-8-Database-Assignment [3]</td><td>Student management schema with users and roles</td>
+<td>Enrollment has no term, so a course can never be repeated; roles are described but not enforced by the DBMS; passwords hard-coded in the script.</td></tr>
+<tr><td>takitajuar / Course-Management-System [4]</td><td>Course management SQL project</td>
+<td>Grades not tied to a registration; CGPA stored as a column (update anomaly); many missing constraints.</td></tr>
+<tr><td>Chalmers TDA357 course lab [5]</td><td>Specification: programmes, branches, mandatory courses, capacity, waiting list, <i>PathToGraduation</i> view, triggers on a registrations view, restricted-privilege client</td>
+<td>Shows the expected scope: ER with weak entity and ISA, functional dependencies and BCNF, triggers for registration and waiting-list promotion, least-privilege access.</td></tr>
+<tr><td>UCSD CSE 132B project [6]</td><td>Specification: classes with sections and LE/DI/LAB meetings, grade conversion table, degree requirements, decision-support reports</td>
+<td>Meeting overlap, enrollment limit and instructor double-booking must be enforced by triggers; grade distributions as materialised reports.</td></tr>
+<tr><td>Dartmouth CS 61 lab [7]</td><td>Sections and enrollment linking student to section with an optional letter grade; transcript view</td>
+<td>Confirms the &ldquo;enrollment = student &times; section&rdquo; design with the grade as an attribute of the relationship.</td></tr>
+<tr><td>Watt &amp; Eng, <i>Database Design</i>, App. A [8]; Redgate [9]; Creately [10]</td><td>Textbook and tutorial ER models of university registration</td>
+<td>Typical entity set (student, course, section, instructor, department); examples rarely model terms, prerequisites or grade history correctly.</td></tr>
+</tbody></table>
+
+<h2>2.2 Design decisions derived from the analysis</h2>
+<table class="data">
+<thead><tr><th style="width:35%">Problem seen in existing work</th><th>Solution in this project</th></tr></thead>
+<tbody>
+<tr><td>Rules enforced only by application code or by functions that can be bypassed</td><td>Rules are checked in <code>BEFORE</code> triggers and in the RLS <code>WITH CHECK</code> clause, so even a direct <code>INSERT</code> is validated (test #29).</td></tr>
+<tr><td>Race condition on the last seat</td><td>Seat counting locks the section row (<code>SELECT &hellip; FOR UPDATE</code>); demonstrated with two concurrent sessions (Section 10) and checked by test #78.</td></tr>
+<tr><td>Stored GPA / total credits (update anomalies)</td><td>GPA and credits are always derived by functions and views; only the official end-of-term snapshot is stored and kept consistent by triggers (Section 6.4).</td></tr>
+<tr><td>Enrollment without term &ndash; no repeats possible</td><td>Enrollment references a <i>section</i>, which belongs to a term; repeats are allowed and grade replacement is applied in the GPA.</td></tr>
+<tr><td>Time clashes detected only by identical slot ids</td><td>True interval overlap test on day and time (<code>start &lt; other_end AND other_start &lt; end</code>).</td></tr>
+<tr><td>Free-text grades and incomplete GPA formulas</td><td><code>grade_scale</code> reference table with points, flags for GPA and credit, foreign key from enrollment.</td></tr>
+<tr><td>Prerequisite cycles possible</td><td>Trigger with a recursive query rejects any cycle (test #14).</td></tr>
+<tr><td>Roles only described, passwords in scripts</td><td>PostgreSQL group roles, column privileges and row-level security; demo roles are <code>NOLOGIN</code> and are used with <code>SET ROLE</code>.</td></tr>
+</tbody></table>
+
+<!-- ============================================================== 3 REQUIREMENTS -->
+<h1 id="req">3&nbsp;&nbsp;Requirements and business rules</h1>
+<h2>3.1 Actors</h2>
+<table class="data">
+<thead><tr><th>Actor</th><th>Database role</th><th>Needs</th></tr></thead>
+<tbody>
+<tr><td>Registrar (staff)</td><td><code>ur_registrar</code></td><td>Maintains catalogue, calendar, sections, students; overrides rules when authorised; closes terms; awards degrees; changes grades with a reason.</td></tr>
+<tr><td>Instructor</td><td><code>ur_instructor</code></td><td>Sees the rosters of own sections; defines assessments, records scores, computes and posts final grades; sees standing of own advisees.</td></tr>
+<tr><td>Student</td><td><code>ur_student</code></td><td>Browses the catalogue and timetable; registers, drops, withdraws, swaps sections; joins waiting lists; sees own transcript, GPA, schedule, holds and degree progress only.</td></tr>
+<tr><td>Analyst / management</td><td><code>ur_analyst</code></td><td>Aggregated statistics only (grade distributions, workloads, section fill rates) &ndash; no personal data.</td></tr>
+</tbody></table>
+
+<h2>3.2 Functional requirements</h2>
+<table class="data">
+<thead><tr><th>ID</th><th>Requirement</th></tr></thead>
+<tbody>
+<tr><td>FR-01</td><td>Store people once; a person can be a student, an instructor, both, or neither (staff).</td></tr>
+<tr><td>FR-02</td><td>Maintain departments, programmes (BSc, BBA, MSc &hellip;) with credit requirements and their core/elective curriculum.</td></tr>
+<tr><td>FR-03</td><td>Maintain the course catalogue with credits, level and prerequisites with a minimum grade.</td></tr>
+<tr><td>FR-04</td><td>Maintain the academic calendar (terms with add/drop and withdrawal deadlines and a status).</td></tr>
+<tr><td>FR-05</td><td>Schedule sections of courses in terms, with instructor, room, capacity, delivery mode and weekly meetings.</td></tr>
+<tr><td>FR-06</td><td>Register students in sections, place them on a waiting list when full, promote automatically when a seat frees.</td></tr>
+<tr><td>FR-07</td><td>Drop (before add/drop deadline), withdraw (grade W, before withdrawal deadline) and swap sections atomically.</td></tr>
+<tr><td>FR-08</td><td>Record assessments with weights, record scores, compute final percentage and letter grade.</td></tr>
+<tr><td>FR-09</td><td>Produce transcripts, term and cumulative GPA, credits earned, academic standing and Dean's list.</td></tr>
+<tr><td>FR-10</td><td>Close a term (all grades posted), compute standing, suspend students where required.</td></tr>
+<tr><td>FR-11</td><td>Audit a student's degree progress and award the degree with honours.</td></tr>
+<tr><td>FR-12</td><td>Record every grade change in an append-only audit trail.</td></tr>
+<tr><td>FR-13</td><td>Restrict every user to the data they are entitled to see and change.</td></tr>
+</tbody></table>
+
+<h2>3.3 Business rules and where they are enforced</h2>
+<table class="data">
+<thead><tr><th>ID</th><th style="width:52%">Business rule</th><th>Enforcement mechanism</th></tr></thead>
+<tbody>
+<tr><td>BR-01</td><td>E-mail addresses are well-formed and unique (case-insensitive).</td><td>Domain <code>email_address</code>; unique index on <code>lower(email)</code></td></tr>
+<tr><td>BR-02</td><td>Course codes are unique and consist of 2&ndash;6 capital letters and 3 digits (e.g. CS101); credits are in (0, 12].</td><td>UNIQUE, CHECK (regex), domain <code>credit_value</code></td></tr>
+<tr><td>BR-03</td><td>A course can never be its own prerequisite, directly or through a chain.</td><td>CHECK + trigger <code>trg_prerequisite_no_cycle</code> (UR010)</td></tr>
+<tr><td>BR-04</td><td>Terms never overlap; deadlines lie inside the term in the order start &le; add/drop &le; withdrawal &le; end.</td><td>EXCLUDE USING gist; CHECK constraints</td></tr>
+<tr><td>BR-05</td><td>An in-person section cannot have more seats than its room.</td><td>Trigger <code>trg_section_room_capacity</code> (UR011)</td></tr>
+<tr><td>BR-06</td><td>A room or an instructor is never booked for two overlapping meetings in one term.</td><td>Trigger <code>trg_meeting_clash</code> (UR012)</td></tr>
+<tr><td>BR-07</td><td>Registration is possible only for an active student, an open section and a term whose registration is open.</td><td><code>fn_registration_error</code> (UR009, UR021, UR008)</td></tr>
+<tr><td>BR-08</td><td>An active hold blocks registration.</td><td><code>fn_registration_error</code> (UR004)</td></tr>
+<tr><td>BR-09</td><td>All prerequisites must be passed with their minimum grade (a prerequisite in progress in an earlier term is accepted provisionally).</td><td><code>fn_missing_prerequisites</code> (UR003)</td></tr>
+<tr><td>BR-10</td><td>No timetable clash with the student's other sections; only one section of a course per term.</td><td><code>fn_schedule_conflict</code> (UR002), UR022</td></tr>
+<tr><td>BR-11</td><td>The term credit load may not exceed the programme maximum (18 undergraduate, 12 graduate).</td><td><code>fn_term_credit_load</code> (UR005)</td></tr>
+<tr><td>BR-12</td><td>A course passed with C or better cannot be taken again; lower grades may be repeated.</td><td>UR006</td></tr>
+<tr><td>BR-13</td><td>Seats never exceed capacity, also under concurrency; a full section puts the student on a FIFO waiting list, and a freed seat goes to the head of the list automatically.</td><td>Row lock in trigger, <code>sp_register_student</code>, <code>fn_promote_waitlist</code></td></tr>
+<tr><td>BR-14</td><td>Before the add/drop deadline a course is dropped without record; until the withdrawal deadline it is withdrawn with grade W; afterwards it cannot be left.</td><td><code>sp_drop_enrollment</code>; state machine trigger (UR023)</td></tr>
+<tr><td>BR-15</td><td>Status and grade are consistent: ENROLLED/DROPPED have no grade, WITHDRAWN has W, COMPLETED has a final grade.</td><td>Four CHECK constraints + trigger</td></tr>
+<tr><td>BR-16</td><td>Pass/fail sections receive P/NP only; graded sections receive letter grades; grades are posted only after the term has started.</td><td>CHECK <code>ck_enr_grading_basis</code>; trigger (UR024)</td></tr>
+<tr><td>BR-17</td><td>Assessment weights of a section total at most 100 %; scores lie between 0 and the maximum.</td><td>Triggers (UR030, UR031)</td></tr>
+<tr><td>BR-18</td><td>GPA = &Sigma;(points &times; credits) / &Sigma;credits over GPA-bearing grades; for a repeated course only the latest attempt counts; credits are earned once per course.</td><td><code>fn_cumulative_gpa</code>, <code>fn_credits_earned</code>, <code>v_course_attempt</code></td></tr>
+<tr><td>BR-19</td><td>Standing at term close: Dean's list if term GPA &ge; 3.50 on &ge; 12 graded credits; cumulative GPA &lt; 2.00 gives WARNING, then PROBATION, then SUSPENSION.</td><td><code>fn_compute_term_standing</code>, <code>sp_close_term</code></td></tr>
+<tr><td>BR-20</td><td>A term can be closed only when every registration has a grade (or I is assigned explicitly).</td><td><code>sp_close_term</code> (UR041)</td></tr>
+<tr><td>BR-21</td><td>A grade in a closed term can be changed only with a documented reason; every change is audited and the audit cannot be edited.</td><td>Trigger (UR025), <code>grade_audit</code>, privileges</td></tr>
+<tr><td>BR-22</td><td>A degree is awarded only if total credits, upper-level credits, all core courses and the minimum CGPA are met; honours follow from the CGPA.</td><td><code>fn_degree_audit</code>, <code>sp_award_degree</code> (UR040)</td></tr>
+<tr><td>BR-23</td><td>Students see only their own records; instructors only their sections and advisees; analysts only aggregates.</td><td>Privileges, row-level security</td></tr>
+</tbody></table>
+
+<h2>3.4 Non-functional requirements</h2>
+<ul>
+  <li><b>Integrity:</b> the database must reject invalid data independently of the client (all rules above).</li>
+  <li><b>Concurrency:</b> simultaneous registrations must never overbook a section or lose a waiting-list promotion.</li>
+  <li><b>Privacy:</b> least privilege; personal data (e.g. dates of birth) are not readable by other students or by analysts.</li>
+  <li><b>Auditability:</b> grade changes are traceable (who, when, old and new value, reason).</li>
+  <li><b>Performance:</b> frequent operations (seat count, transcript, timetable) use indexes.</li>
+  <li><b>Reproducibility:</b> the entire database, its data and all results are rebuilt by one command.</li>
+</ul>
+
+<!-- ============================================================== 4 CONCEPTUAL -->
+<h1 id="conceptual">4&nbsp;&nbsp;Conceptual design (ER model)</h1>
+<p>The conceptual model is drawn in Chen notation (Figure 1). Entities are rectangles with the identifying attribute
+underlined, relationships are diamonds, cardinalities are written on the edges (1, N, M). Non-key attributes are
+omitted from the drawing for readability; they are listed in the logical schema (Section 5). The diagram follows on a landscape page.</p>
+
+<h2>4.1 Entities</h2>
+<table class="data">
+<thead><tr><th>Entity</th><th>Kind</th><th>Description and identifier</th></tr></thead>
+<tbody>
+<tr><td>PERSON</td><td>strong, superclass</td><td>Any human known to the university; <i>person_id</i>; candidate key e-mail.</td></tr>
+<tr><td>STUDENT, INSTRUCTOR</td><td>subclasses (ISA)</td><td>Specialisations of PERSON with their own attributes (student number, programme, advisor / employee number, rank, department).</td></tr>
+<tr><td>USER_ACCOUNT</td><td>strong</td><td>Database login name linked to a person (used by row-level security).</td></tr>
+<tr><td>DEPARTMENT</td><td>strong</td><td>Academic unit; owns courses, programmes and instructors; has a chair.</td></tr>
+<tr><td>PROGRAM</td><td>strong</td><td>Degree programme with credit, upper-level and CGPA requirements.</td></tr>
+<tr><td>COURSE</td><td>strong</td><td>Catalogue entry, independent of time; <i>course_id</i>, candidate key <i>course_code</i>.</td></tr>
+<tr><td>ACADEMIC_TERM</td><td>strong</td><td>Semester with deadlines and a status (PLANNED &rarr; REGISTRATION_OPEN &rarr; IN_PROGRESS &rarr; GRADING &rarr; COMPLETED).</td></tr>
+<tr><td>COURSE_SECTION</td><td>strong</td><td>Offering of a course in a term, taught by an instructor in a room, with a capacity.</td></tr>
+<tr><td>SECTION_MEETING</td><td><b>weak</b></td><td>Weekly class meeting; identified only together with its section: (section, day, start time).</td></tr>
+<tr><td>CLASSROOM</td><td>strong</td><td>Room with capacity and type.</td></tr>
+<tr><td>GRADE_SCALE</td><td>strong</td><td>Grade codes with grade points and flags (counts in GPA, earns credit, passing).</td></tr>
+<tr><td>ENROLLMENT</td><td>associative</td><td>STUDENT takes COURSE_SECTION; has its own attributes (status, grading basis, grade, timestamps).</td></tr>
+<tr><td>ASSESSMENT</td><td>strong</td><td>Graded component of a section with a weight.</td></tr>
+<tr><td>TERM_STANDING</td><td>associative</td><td>Official result of a student in a term (GPA, credits, standing).</td></tr>
+<tr><td>DEGREE_AWARD</td><td>associative</td><td>Degree conferred on a student for a programme in a term, with honours.</td></tr>
+<tr><td>STUDENT_HOLD</td><td>strong</td><td>Administrative block (financial, disciplinary, &hellip;) with placement and release dates.</td></tr>
+</tbody></table>
+
+<h2>4.2 Relationships</h2>
+<table class="data">
+<thead><tr><th>Relationship</th><th>Between</th><th>Cardinality</th><th>Participation / remark</th></tr></thead>
+<tbody>
+<tr><td>HOSTS</td><td>DEPARTMENT &ndash; PROGRAM</td><td>1 : N</td><td>Every programme belongs to exactly one department.</td></tr>
+<tr><td>OFFERS</td><td>DEPARTMENT &ndash; COURSE</td><td>1 : N</td><td>Total on COURSE.</td></tr>
+<tr><td>WORKS_IN</td><td>DEPARTMENT &ndash; INSTRUCTOR</td><td>1 : N</td><td>Total on INSTRUCTOR.</td></tr>
+<tr><td>CHAIRS</td><td>INSTRUCTOR &ndash; DEPARTMENT</td><td>1 : 0..1</td><td>A department has at most one chair; an instructor chairs at most one department. Together with WORKS_IN this forms a cycle (resolved by a deferrable FK).</td></tr>
+<tr><td>CURRICULUM</td><td>PROGRAM &ndash; COURSE</td><td>M : N</td><td>Attribute: requirement type (CORE / ELECTIVE), recommended term.</td></tr>
+<tr><td>REQUIRES</td><td>COURSE &ndash; COURSE</td><td>M : N, recursive</td><td>Roles &ldquo;requires&rdquo; / &ldquo;is required by&rdquo;; attribute minimum grade; must be acyclic.</td></tr>
+<tr><td>OFFERED_AS</td><td>COURSE &ndash; COURSE_SECTION</td><td>1 : N</td><td>Total on section.</td></tr>
+<tr><td>SCHEDULED_IN</td><td>ACADEMIC_TERM &ndash; COURSE_SECTION</td><td>1 : N</td><td>Total on section.</td></tr>
+<tr><td>TEACHES</td><td>INSTRUCTOR &ndash; COURSE_SECTION</td><td>1 : N</td><td>Partial on section (instructor may be TBA).</td></tr>
+<tr><td>HELD_IN</td><td>CLASSROOM &ndash; COURSE_SECTION</td><td>1 : N</td><td>Partial on section (online sections have no room).</td></tr>
+<tr><td>HAS_MEETING</td><td>COURSE_SECTION &ndash; SECTION_MEETING</td><td>1 : N, identifying</td><td>Total participation of the weak entity (double line).</td></tr>
+<tr><td>ENROLLMENT</td><td>STUDENT &ndash; COURSE_SECTION</td><td>M : N</td><td>Modelled as associative entity because it has attributes and participates in further relationships (GRADED_WITH, SCORED, audit).</td></tr>
+<tr><td>WAITS_FOR</td><td>STUDENT &ndash; COURSE_SECTION</td><td>M : N</td><td>Attribute: request time (the queue position is derived).</td></tr>
+<tr><td>GRADED_WITH</td><td>ENROLLMENT &ndash; GRADE_SCALE</td><td>N : 1</td><td>Partial (no grade while in progress).</td></tr>
+<tr><td>HAS_ASSESSMENT / SCORED</td><td>SECTION &ndash; ASSESSMENT; ASSESSMENT &ndash; ENROLLMENT</td><td>1 : N; M : N</td><td>SCORED has the attribute score.</td></tr>
+<tr><td>ADVISES</td><td>INSTRUCTOR &ndash; STUDENT</td><td>1 : N</td><td>Partial on student.</td></tr>
+<tr><td>MAJORS_IN</td><td>PROGRAM &ndash; STUDENT</td><td>1 : N</td><td>Total on student.</td></tr>
+<tr><td>HAS_HOLD</td><td>STUDENT &ndash; STUDENT_HOLD</td><td>1 : N</td><td>Total on hold.</td></tr>
+<tr><td>HAS_ACCOUNT</td><td>PERSON &ndash; USER_ACCOUNT</td><td>1 : 0..1</td><td>Only people who log in directly have an account.</td></tr>
+</tbody></table>
+
+<h2>4.3 Main modelling decisions</h2>
+<ul>
+  <li><b>Specialisation (ISA).</b> PERSON is specialised into STUDENT and INSTRUCTOR. The specialisation is
+      <b>overlapping</b> (a teaching assistant may be both) and <b>partial</b> (registrar staff are persons but neither
+      students nor instructors). Common attributes (name, birth date, e-mail, phone, address) are stored once.</li>
+  <li><b>Course vs. section.</b> A course is a timeless catalogue entry; a section is its offering in a term. This
+      allows a course to be repeated, multiple sections per term and a correct history of instructors and rooms.</li>
+  <li><b>Weak entity SECTION_MEETING.</b> A meeting has no meaning without its section; its partial key is
+      (day, start time). This supports sections with lectures and labs at different times (UCSD-style).</li>
+  <li><b>Recursive M:N REQUIRES</b> with an attribute (minimum grade) instead of a fixed number of prerequisite
+      columns.</li>
+  <li><b>Derived attributes are not stored</b>: GPA, credits earned, course level (generated from the code), term
+      code (generated from year and season), queue position. The only stored derived data is the official
+      end-of-term record TERM_STANDING (justified in Section 6.4).</li>
+  <li><b>Grades as a reference entity</b> (GRADE_SCALE) so that points and rules (counts in GPA, earns credit) are
+      data, not code.</li>
+</ul>
+
+<section class="wide">
+  <h1 style="margin-bottom:4pt">Figure 1 &ndash; Conceptual ER diagram</h1>
+  <img src="diagrams/er_conceptual.svg" alt="Conceptual ER diagram (Chen notation)">
+</section>
+
+<!-- ============================================================== 5 LOGICAL -->
+<h1 id="logical">5&nbsp;&nbsp;Logical design (relational schema)</h1>
+<h2>5.1 Mapping rules applied</h2>
+<table class="data">
+<thead><tr><th>ER construct</th><th>Mapping</th><th>Result in this schema</th></tr></thead>
+<tbody>
+<tr><td>Strong entity</td><td>Own relation, surrogate primary key, natural key as UNIQUE</td><td>course(course_id, course_code UNIQUE, &hellip;)</td></tr>
+<tr><td>Weak entity</td><td>Relation whose PK = owner's PK + partial key; FK with ON DELETE CASCADE</td><td>section_meeting(<u>section_id, day_of_week, start_time</u>, &hellip;)</td></tr>
+<tr><td>1 : N relationship</td><td>FK on the N side; NOT NULL if participation is total</td><td>course_section.course_id NOT NULL, course_section.room_id NULL</td></tr>
+<tr><td>1 : 1 relationship</td><td>FK + UNIQUE on the optional side</td><td>user_account.person_id UNIQUE; department.chair_id UNIQUE</td></tr>
+<tr><td>M : N relationship</td><td>Separate relation with composite PK of both FKs, plus attributes</td><td>program_course, course_prerequisite, waitlist, assessment_score</td></tr>
+<tr><td>M : N with further relationships</td><td>Relation with surrogate key + UNIQUE on the FK pair</td><td>enrollment(enrollment_id, UNIQUE(student_id, section_id))</td></tr>
+<tr><td>ISA (overlapping, partial)</td><td>One relation per class, subclass PK is also FK to the superclass (&ldquo;table per type&rdquo;)</td><td>student.student_id &rarr; person, instructor.instructor_id &rarr; person</td></tr>
+<tr><td>Recursive relationship</td><td>Two FKs to the same relation</td><td>course_prerequisite(course_id, prereq_course_id)</td></tr>
+<tr><td>Circular 1:N + 1:1</td><td>One FK declared DEFERRABLE INITIALLY DEFERRED</td><td>department.chair_id &rarr; instructor, instructor.dept_id &rarr; department</td></tr>
+</tbody></table>
+<p>The ISA mapping &ldquo;one table per type&rdquo; was chosen over a single table with a type column (would require
+many nullable columns and could not represent a person who is both) and over separate tables without a superclass
+(would duplicate name and contact data of a person who is both student and instructor).</p>
+
+<h2>5.2 Relational schema</h2>
+<p>Primary keys are underlined, foreign keys are in italics followed by the referenced relation.</p>
+<div class="relschema"><p><b>USER_ACCOUNT</b>(<u>db_username</u>, <i>person_id</i><span class="ref">&rarr;person</span>, created_at)</p><p><b>PERSON</b>(<u>person_id</u>, first_name, last_name, date_of_birth, gender, email, phone, city, country_code, created_at, updated_at)</p><p><b>INSTRUCTOR</b>(<u><i>instructor_id</i><span class="ref">&rarr;person</span></u>, employee_number, <i>dept_id</i><span class="ref">&rarr;department</span>, academic_rank, hire_date, office, is_active)</p><p><b>DEPARTMENT</b>(<u>dept_id</u>, dept_code, dept_name, faculty_name, building, phone, established_year, <i>chair_id</i><span class="ref">&rarr;instructor</span>)</p><p><b>STUDENT</b>(<u><i>student_id</i><span class="ref">&rarr;person</span></u>, student_number, <i>program_id</i><span class="ref">&rarr;program</span>, <i>admit_term_id</i><span class="ref">&rarr;academic_term</span>, <i>advisor_id</i><span class="ref">&rarr;instructor</span>, student_status)</p><p><b>STUDENT_HOLD</b>(<u>hold_id</u>, <i>student_id</i><span class="ref">&rarr;student</span>, hold_type, reason, placed_on, released_on)</p><p><b>PROGRAM</b>(<u>program_id</u>, program_code, program_name, degree_level, <i>dept_id</i><span class="ref">&rarr;department</span>, total_credits_required, upper_level_from, min_upper_level_credits, min_cgpa, max_credits_per_term, duration_terms, is_active)</p><p><b>PROGRAM_COURSE</b>(<u><i>program_id</i><span class="ref">&rarr;program</span></u>, <u><i>course_id</i><span class="ref">&rarr;course</span></u>, requirement_type, recommended_term)</p><p><b>COURSE</b>(<u>course_id</u>, course_code, title, description, <i>dept_id</i><span class="ref">&rarr;department</span>, credits, course_level, is_active)</p><p><b>COURSE_PREREQUISITE</b>(<u><i>course_id</i><span class="ref">&rarr;course</span></u>, <u><i>prereq_course_id</i><span class="ref">&rarr;course</span></u>, <i>min_grade</i><span class="ref">&rarr;grade_scale</span>)</p><p><b>GRADE_SCALE</b>(<u>grade_code</u>, grade_points, min_percent, is_passing, counts_in_gpa, earns_credit, description, sort_order)</p><p><b>ACADEMIC_TERM</b>(<u>term_id</u>, term_year, season, term_code, start_date, end_date, add_drop_deadline, withdrawal_deadline, term_status)</p><p><b>CLASSROOM</b>(<u>room_id</u>, building, room_number, capacity, room_type)</p><p><b>COURSE_SECTION</b>(<u>section_id</u>, <i>course_id</i><span class="ref">&rarr;course</span>, <i>term_id</i><span class="ref">&rarr;academic_term</span>, section_number, <i>instructor_id</i><span class="ref">&rarr;instructor</span>, <i>room_id</i><span class="ref">&rarr;classroom</span>, capacity, delivery_mode, section_status)</p><p><b>SECTION_MEETING</b>(<u><i>section_id</i><span class="ref">&rarr;course_section</span></u>, <u>day_of_week</u>, <u>start_time</u>, end_time, meeting_type)</p><p><b>ENROLLMENT</b>(<u>enrollment_id</u>, <i>student_id</i><span class="ref">&rarr;student</span>, <i>section_id</i><span class="ref">&rarr;course_section</span>, enrollment_status, grading_basis, enrolled_at, status_changed_at, <i>grade_code</i><span class="ref">&rarr;grade_scale</span>, grade_posted_at)</p><p><b>WAITLIST</b>(<u><i>student_id</i><span class="ref">&rarr;student</span></u>, <u><i>section_id</i><span class="ref">&rarr;course_section</span></u>, requested_at)</p><p><b>ASSESSMENT</b>(<u>assessment_id</u>, <i>section_id</i><span class="ref">&rarr;course_section</span>, title, assessment_type, weight_percent, max_score, due_date)</p><p><b>ASSESSMENT_SCORE</b>(<u><i>assessment_id</i><span class="ref">&rarr;assessment</span></u>, <u><i>enrollment_id</i><span class="ref">&rarr;enrollment</span></u>, score, graded_at)</p><p><b>GRADE_AUDIT</b>(<u>audit_id</u>, <i>enrollment_id</i><span class="ref">&rarr;enrollment</span>, old_grade, new_grade, changed_by, changed_at, reason)</p><p><b>TERM_STANDING</b>(<u><i>student_id</i><span class="ref">&rarr;student</span></u>, <u><i>term_id</i><span class="ref">&rarr;academic_term</span></u>, credits_attempted, credits_earned, gpa_credits, term_gpa, cumulative_gpa, cumulative_credits, standing, computed_at)</p><p><b>DEGREE_AWARD</b>(<u>award_id</u>, <i>student_id</i><span class="ref">&rarr;student</span>, <i>program_id</i><span class="ref">&rarr;program</span>, <i>term_id</i><span class="ref">&rarr;academic_term</span>, award_date, final_cgpa, total_credits, honors)</p></div>
+
+<section class="wide">
+  <h1 style="margin-bottom:4pt">Figure 2 &ndash; Logical schema (crow's-foot notation)</h1>
+  <img src="diagrams/er_logical.svg" alt="Logical relational schema">
+</section>
+
+<!-- ============================================================== 6 NORMALISATION -->
+<h1 id="normal">6&nbsp;&nbsp;Normalisation</h1>
+<h2>6.1 Worked example: from a registration form to BCNF</h2>
+<p>To show why the schema is decomposed as it is, consider the paper &ldquo;registration and grade sheet&rdquo; a
+department might keep, as a single unnormalised relation:</p>
+<div class="ra">SHEET(student_no, student_name, program_code, program_name, term,
+{ course_code, course_title, credits, section_no, instructor, room, meeting_times, grade, grade_points })</div>
+<p><b>UNF &rarr; 1NF.</b> The braces denote a repeating group, and <i>meeting_times</i> is multi-valued
+(&ldquo;Mon 09:00, Wed 09:00&rdquo;). Flattening the group and moving meetings to their own relation gives</p>
+<div class="ra">R1(<u>student_no, term, course_code</u>, student_name, program_code, program_name, credits, course_title,
+section_no, instructor, room, grade, grade_points)<br>
+R2(<u>term, course_code, section_no, day, start_time</u>, end_time)</div>
+<p>Functional dependencies holding in R1:</p>
+<div class="ra">
+FD1 &nbsp; student_no &rarr; student_name, program_code<br>
+FD2 &nbsp; program_code &rarr; program_name<br>
+FD3 &nbsp; course_code &rarr; course_title, credits<br>
+FD4 &nbsp; term, course_code, section_no &rarr; instructor, room<br>
+FD5 &nbsp; student_no, term, course_code &rarr; section_no, grade<br>
+FD6 &nbsp; grade &rarr; grade_points</div>
+<p>Anomalies in R1: a course title is repeated for every student who took it (update anomaly); a new course cannot be
+recorded before someone registers (insertion anomaly); deleting the last registration loses the course
+(deletion anomaly).</p>
+<p><b>1NF &rarr; 2NF.</b> FD1 and FD3 are partial dependencies on the key (student_no, term, course_code). Decompose:</p>
+<div class="ra">STUDENT(<u>student_no</u>, student_name, program_code, program_name)<br>
+COURSE(<u>course_code</u>, course_title, credits)<br>
+REG(<u>student_no, term, course_code</u>, section_no, instructor, room, grade, grade_points)</div>
+<p><b>2NF &rarr; 3NF.</b> Transitive dependencies remain: student_no &rarr; program_code &rarr; program_name (FD2);
+(term, course_code, section_no) &rarr; instructor, room (FD4) inside REG; grade &rarr; grade_points (FD6). Decompose:</p>
+<div class="ra">STUDENT(<u>student_no</u>, student_name, <i>program_code</i>) &nbsp; PROGRAM(<u>program_code</u>, program_name)<br>
+SECTION(<u>term, course_code, section_no</u>, instructor, room) &nbsp; MEETING(<u>term, course_code, section_no, day, start_time</u>, end_time)<br>
+ENROLLMENT(<u>student_no, term, course_code</u>, section_no, <i>grade</i>) &nbsp; GRADE_SCALE(<u>grade</u>, grade_points)</div>
+<p><b>3NF &rarr; BCNF.</b> In every relation above, each non-trivial FD has a superkey on its left side, so all are in
+BCNF. The implemented schema finally replaces the composite natural keys by surrogate keys (<i>section_id</i>,
+<i>enrollment_id</i>) while keeping the natural keys as UNIQUE constraints, which preserves BCNF (the natural key
+and the surrogate key are both candidate keys).</p>
+<p>One subtle point: ENROLLMENT(<u>student, term, course</u>, section) also satisfies section &rarr; term, course
+(a section belongs to one course in one term). Using <b>section</b> as the reference in ENROLLMENT, with key
+(student_id, section_id), removes this dependency and makes the relation BCNF; &ldquo;one section of a course per
+term&rdquo; then becomes a business rule checked by the registration logic (UR022).</p>
+
+<h2>6.2 Functional dependencies of the implemented relations</h2>
+<table class="data">
+<thead><tr><th>Relation</th><th>Non-trivial FDs (left sides)</th><th>Candidate keys</th><th>NF</th></tr></thead>
+<tbody>
+<tr><td>person</td><td>person_id &rarr; all; lower(email) &rarr; person_id</td><td>person_id, email</td><td>BCNF</td></tr>
+<tr><td>student</td><td>student_id &rarr; all; student_number &rarr; student_id</td><td>student_id, student_number</td><td>BCNF</td></tr>
+<tr><td>instructor</td><td>instructor_id &rarr; all; employee_number &rarr; instructor_id</td><td>instructor_id, employee_number</td><td>BCNF</td></tr>
+<tr><td>department</td><td>dept_id &rarr; all; dept_code, dept_name, chair_id each &rarr; dept_id</td><td>dept_id, dept_code, dept_name, chair_id</td><td>BCNF</td></tr>
+<tr><td>program</td><td>program_id &rarr; all; program_code &rarr; program_id; (program_name, degree_level) &rarr; program_id</td><td>three</td><td>BCNF</td></tr>
+<tr><td>course</td><td>course_id &rarr; all; course_code &rarr; course_id, course_level</td><td>course_id, course_code</td><td>BCNF</td></tr>
+<tr><td>academic_term</td><td>term_id &rarr; all; (term_year, season) &rarr; term_id, term_code; term_code &rarr; term_id</td><td>three</td><td>BCNF</td></tr>
+<tr><td>classroom</td><td>room_id &rarr; all; (building, room_number) &rarr; room_id</td><td>two</td><td>BCNF</td></tr>
+<tr><td>course_section</td><td>section_id &rarr; all; (course_id, term_id, section_number) &rarr; section_id</td><td>two</td><td>BCNF</td></tr>
+<tr><td>section_meeting</td><td>(section_id, day_of_week, start_time) &rarr; end_time, meeting_type</td><td>one</td><td>BCNF</td></tr>
+<tr><td>enrollment</td><td>enrollment_id &rarr; all; (student_id, section_id) &rarr; enrollment_id</td><td>two</td><td>BCNF</td></tr>
+<tr><td>grade_scale</td><td>grade_code &rarr; all; sort_order &rarr; grade_code</td><td>two</td><td>BCNF</td></tr>
+<tr><td>program_course, course_prerequisite, waitlist, assessment_score</td><td>composite key &rarr; attributes</td><td>composite PK</td><td>BCNF</td></tr>
+<tr><td>assessment</td><td>assessment_id &rarr; all; (section_id, title) &rarr; assessment_id</td><td>two</td><td>BCNF</td></tr>
+<tr><td>term_standing</td><td>(student_id, term_id) &rarr; all</td><td>one</td><td>BCNF (stored snapshot, see 6.4)</td></tr>
+<tr><td>degree_award</td><td>award_id &rarr; all; (student_id, program_id) &rarr; award_id</td><td>two</td><td>BCNF</td></tr>
+<tr><td>user_account, student_hold, grade_audit</td><td>key &rarr; all (user_account: person_id &rarr; db_username as well)</td><td>&mdash;</td><td>BCNF</td></tr>
+</tbody></table>
+<p>Generated columns (<code>course.course_level</code>, <code>academic_term.term_code</code>) are functionally
+determined by a candidate key of their own relation, so they do not violate BCNF; PostgreSQL computes them, so
+they can never become inconsistent.</p>
+
+<h2>6.3 Multi-valued dependencies (4NF)</h2>
+<p>Independent multi-valued facts are kept in separate relations: the meetings of a section
+(<code>section_meeting</code>) are independent of the students in that section (<code>enrollment</code>) and of
+its assessments (<code>assessment</code>). Storing them together would create the MVDs
+section &#8608; meeting and section &#8608; student and the corresponding cross-product redundancy. The schema
+is therefore also in 4NF.</p>
+
+<h2>6.4 Controlled redundancy</h2>
+<p><code>term_standing</code> stores term GPA, cumulative GPA and credits although they can be derived from
+<code>enrollment</code>. This is a deliberate decision: standing (Dean's list, probation, suspension) is an
+<i>official decision</i> taken when the term is closed, like a printed transcript. It must remain stable even if
+rules change later, and it is queried constantly. The redundancy is controlled: rows are written only by
+<code>sp_close_term</code>; when a grade in a closed term is changed (with a reason), the trigger
+<code>trg_enrollment_after</code> recomputes the standing of all later terms of that student
+(<code>fn_recompute_standing</code>). Test #80 verifies that every stored row equals a fresh recomputation.
+<code>degree_award.final_cgpa</code> and <code>total_credits</code> are likewise snapshots taken at the award.</p>
+
+<!-- ============================================================== 7 RELATIONAL ALGEBRA -->
+<h1 id="ra">7&nbsp;&nbsp;Relational algebra</h1>
+<p>The following expressions specify some of the implemented queries formally (&sigma; selection,
+&pi; projection, &#8904; natural join, &divide; division, &minus; difference, &gamma; grouping/aggregation).</p>
+<h3>RA1 &ndash; Transcript of student <i>s</i> (Q02)</h3>
+<div class="ra">&pi;<sub>term_code, course_code, title, credits, grade_code</sub>(
+&sigma;<sub>student_id = s &and; enrollment_status &isin; {COMPLETED, WITHDRAWN}</sub>(ENROLLMENT)
+&#8904; COURSE_SECTION &#8904; COURSE &#8904; ACADEMIC_TERM)</div>
+<h3>RA2 &ndash; Students who passed every core course of their programme (Q09, relational division)</h3>
+<div class="ra">PASSED &larr; &pi;<sub>student_id, program_id, course_id</sub>(&sigma;<sub>earns_credit</sub>(V_COURSE_ATTEMPT) &#8904; STUDENT)<br>
+CORE &larr; &pi;<sub>program_id, course_id</sub>(&sigma;<sub>requirement_type = 'CORE'</sub>(PROGRAM_COURSE))<br>
+for every programme <i>p</i>: &nbsp; R<sub>p</sub> &larr; &pi;<sub>student_id, course_id</sub>(&sigma;<sub>program_id = p</sub>(PASSED)) &divide; &pi;<sub>course_id</sub>(&sigma;<sub>program_id = p</sub>(CORE))<br>
+RESULT &larr; &cup;<sub>p</sub> R<sub>p</sub></div>
+<p>SQL has no division operator; Q09 implements it with a double <code>NOT EXISTS</code> (&ldquo;there is no core
+course of the student's programme that the student has not passed&rdquo;):</p>
+<pre class="sql" style="break-inside:avoid">-- RA: pi_{student,program}(PASSED) / pi_{program,course}(CORE)   (double NOT EXISTS)
+SELECT st.student_number, p.first_name || &#x27; &#x27; || p.last_name AS student, pr.program_code, st.student_status
+FROM student st
+JOIN person p ON p.person_id = st.student_id
+JOIN program pr ON pr.program_id = st.program_id
+WHERE NOT EXISTS (
+        SELECT 1 FROM program_course pc
+        WHERE pc.program_id = st.program_id AND pc.requirement_type = &#x27;CORE&#x27;
+          AND NOT EXISTS (
+                SELECT 1 FROM v_course_attempt a
+                WHERE a.student_id = st.student_id AND a.course_id = pc.course_id AND a.earns_credit))
+ORDER BY pr.program_code, st.student_number
+LIMIT 20;</pre>
+<h3>RA3 &ndash; Courses whose direct prerequisites a student <i>s</i> has passed</h3>
+<div class="ra">P<sub>s</sub> &larr; &rho;<sub>prereq_course_id &larr; course_id</sub>(&pi;<sub>course_id</sub>(&sigma;<sub>student_id = s &and; earns_credit</sub>(V_COURSE_ATTEMPT)))<br>
+REQ &larr; &pi;<sub>course_id, prereq_course_id</sub>(COURSE_PREREQUISITE)<br>
+MISSING &larr; &pi;<sub>course_id</sub>(REQ &minus; (REQ &#8904; P<sub>s</sub>))<br>
+ELIGIBLE &larr; &pi;<sub>course_id</sub>(COURSE) &minus; MISSING</div>
+<h3>RA4 &ndash; Section fill rate (Q07, aggregation)</h3>
+<div class="ra">&gamma;<sub>section_id, capacity; COUNT(student_id) &rarr; enrolled</sub>(
+&sigma;<sub>enrollment_status = 'ENROLLED'</sub>(ENROLLMENT) &#8904; COURSE_SECTION)</div>
+<h3>RA5 &ndash; Students registered for a CS course and a MATH course in the current term (Q20)</h3>
+<div class="ra">&pi;<sub>student_id</sub>(&sigma;<sub>dept = 'CS'</sub>(CUR)) &cap; &pi;<sub>student_id</sub>(&sigma;<sub>dept = 'MATH'</sub>(CUR)),
+&nbsp; where CUR = &sigma;<sub>term = current</sub>(ENROLLMENT &#8904; COURSE_SECTION &#8904; COURSE &#8904; DEPARTMENT)</div>
+<h3>RA6 &ndash; Prerequisite closure (Q15)</h3>
+<p>A transitive closure needs an unbounded number of joins and is not expressible in basic relational algebra;
+<code>WITH RECURSIVE</code> computes it as a fix-point: P<sub>0</sub> = &sigma;<sub>course = CS490</sub>(REQ),
+P<sub>k+1</sub> = P<sub>k</sub> &cup; &pi;(P<sub>k</sub> &#8904;<sub>prereq = course</sub> REQ), until nothing new is added.</p>
+
+<!-- ============================================================== 8 PHYSICAL -->
+<h1 id="physical">8&nbsp;&nbsp;Physical design and implementation</h1>
+<p>The implementation is split into numbered SQL scripts that are executed in order by
+<code>scripts/build_database.sh</code>. The following objects are created (counted from the system catalog after
+the build):</p>
+<table class="data"><thead><tr><th>Object type</th><th>Count</th></tr></thead><tbody><tr><td style="text-align:left">Tables</td><td style="text-align:right">22</td></tr><tr><td style="text-align:left">Views</td><td style="text-align:right">13</td></tr><tr><td style="text-align:left">Materialized views</td><td style="text-align:right">1</td></tr><tr><td style="text-align:left">Domains</td><td style="text-align:right">4</td></tr><tr><td style="text-align:left">Functions</td><td style="text-align:right">24</td></tr><tr><td style="text-align:left">Trigger functions</td><td style="text-align:right">10</td></tr><tr><td style="text-align:left">Stored procedures</td><td style="text-align:right">6</td></tr><tr><td style="text-align:left">Triggers</td><td style="text-align:right">10</td></tr><tr><td style="text-align:left">Primary keys</td><td style="text-align:right">22</td></tr><tr><td style="text-align:left">Foreign keys</td><td style="text-align:right">35</td></tr><tr><td style="text-align:left">Unique constraints</td><td style="text-align:right">17</td></tr><tr><td style="text-align:left">Check constraints (tables + domains)</td><td style="text-align:right">72</td></tr><tr><td style="text-align:left">Exclusion constraints</td><td style="text-align:right">1</td></tr><tr><td style="text-align:left">Indexes (all)</td><td style="text-align:right">63</td></tr><tr><td style="text-align:left">Row-level security policies</td><td style="text-align:right">31</td></tr><tr><td style="text-align:left">Tables with RLS enabled</td><td style="text-align:right">9</td></tr><tr><td style="text-align:left">Group roles (ur_*)</td><td style="text-align:right">4</td></tr><tr><td style="text-align:left">Demo roles (demo_*)</td><td style="text-align:right">4</td></tr></tbody></table>
+
+<h2>8.1 Data types and domains</h2>
+<p>Surrogate keys use identity columns (<code>GENERATED BY DEFAULT AS IDENTITY</code>), with
+<code>smallint</code> for small reference tables. Money-like and grade values use <code>numeric</code> (exact
+arithmetic, no floating-point rounding in GPA). Time stamps use <code>timestamptz</code>. Four domains centralise
+validation rules that are reused in several tables:</p>
+<pre class="sql" style="break-inside:avoid">CREATE DOMAIN email_address AS varchar(120)
+    CHECK (VALUE ~* &#x27;^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$&#x27;);
+
+CREATE DOMAIN credit_value AS numeric(3,1)
+    CHECK (VALUE &gt; 0 AND VALUE &lt;= 12);
+
+CREATE DOMAIN gpa_value AS numeric(3,2)
+    CHECK (VALUE BETWEEN 0 AND 4);
+
+CREATE DOMAIN phone_number AS varchar(20)</pre>
+<pre class="sql">    CHECK (VALUE ~ '^\+?[0-9 ()-]{7,20}$');</pre>
+
+<h2>8.2 Declarative constraints</h2>
+<p>As much as possible is expressed declaratively, because the optimiser and every client see these rules. The
+<code>enrollment</code> table illustrates the approach: foreign keys with explicit actions, a UNIQUE natural key, and
+CHECK constraints that encode the invariants of the enrollment state machine.</p>
+<pre class="sql" style="font-size:6.14pt;break-inside:avoid">CREATE TABLE enrollment (
+    enrollment_id     integer     GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    student_id        integer     NOT NULL REFERENCES student (student_id) ON DELETE RESTRICT,
+    section_id        integer     NOT NULL REFERENCES course_section (section_id) ON DELETE RESTRICT,
+    enrollment_status varchar(9)  NOT NULL DEFAULT &#x27;ENROLLED&#x27; CHECK (enrollment_status IN
+                      (&#x27;ENROLLED&#x27;,&#x27;DROPPED&#x27;,&#x27;WITHDRAWN&#x27;,&#x27;COMPLETED&#x27;)),
+    grading_basis     varchar(9)  NOT NULL DEFAULT &#x27;GRADED&#x27; CHECK (grading_basis IN (&#x27;GRADED&#x27;,&#x27;PASS_FAIL&#x27;)),
+    enrolled_at       timestamptz NOT NULL DEFAULT now(),
+    status_changed_at timestamptz NOT NULL DEFAULT now(),
+    grade_code        varchar(2)  REFERENCES grade_scale (grade_code),
+    grade_posted_at   timestamptz,
+    CONSTRAINT uq_enrollment_student_section UNIQUE (student_id, section_id),
+    CONSTRAINT ck_enr_grade_timestamp CHECK ((grade_code IS NULL) = (grade_posted_at IS NULL)),
+    -- grade/status consistency (state machine invariants)
+    CONSTRAINT ck_enr_enrolled_no_grade  CHECK (enrollment_status &lt;&gt; &#x27;ENROLLED&#x27;  OR grade_code IS NULL),
+    CONSTRAINT ck_enr_dropped_no_grade   CHECK (enrollment_status &lt;&gt; &#x27;DROPPED&#x27;   OR grade_code IS NULL),
+    CONSTRAINT ck_enr_completed_graded   CHECK (enrollment_status &lt;&gt; &#x27;COMPLETED&#x27; OR (grade_code IS NOT NULL AND grade_code &lt;&gt; &#x27;W&#x27;)),
+    CONSTRAINT ck_enr_withdrawn_w        CHECK (enrollment_status &lt;&gt; &#x27;WITHDRAWN&#x27; OR grade_code = &#x27;W&#x27;),
+    -- pass/fail sections receive P/NP, graded sections receive letter grades (W and I allowed in both)
+    CONSTRAINT ck_enr_grading_basis CHECK (
+        grade_code IS NULL OR grade_code IN (&#x27;W&#x27;,&#x27;I&#x27;)
+        OR (grading_basis = &#x27;PASS_FAIL&#x27;) = (grade_code IN (&#x27;P&#x27;,&#x27;NP&#x27;)))
+);</pre>
+<p>Other notable constraints:</p>
+<ul>
+  <li><b>Exclusion constraint</b> on <code>academic_term</code>: <code>EXCLUDE USING gist (daterange(start_date,
+      end_date, '[]') WITH &amp;&amp;)</code> &ndash; two terms can never overlap (a rule that UNIQUE cannot express).</li>
+  <li><b>Partial unique index</b> on <code>student_hold</code>: only one <i>active</i> hold of each type per student,
+      while any number of released holds may exist.</li>
+  <li><b>Expression unique index</b> <code>lower(email)</code> &ndash; e-mail uniqueness ignoring case.</li>
+  <li><b>Deferrable foreign key</b> <code>department.chair_id</code>: a department and its first chair can be inserted
+      in one transaction in any order.</li>
+  <li><b>Referential actions</b> chosen per relationship: <code>RESTRICT</code> for academic history (a student with
+      records cannot be deleted &ndash; test #9), <code>CASCADE</code> for dependent detail (meetings, waiting list,
+      scores), <code>SET NULL</code> for optional links (advisor, chair).</li>
+  <li><b>Generated columns</b> <code>course_level</code> (from the course code) and <code>term_code</code> (e.g. 2026FA).</li>
+</ul>
+
+<h2>8.3 Functions</h2>
+<p>Functions encapsulate the derived data and the business rules so that views, procedures, triggers and RLS
+policies all use exactly the same logic. All are declared with a fixed <code>search_path</code>; functions that must
+look at other users' rows (e.g. counting seats taken) are <code>SECURITY DEFINER</code> and return only aggregated
+information.</p>
+<table class="data">
+<thead><tr><th>Function</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>fn_cumulative_gpa(student, as_of_term)</code></td><td>Cumulative GPA with grade replacement, optionally as of a past term</td></tr>
+<tr><td><code>fn_term_gpa</code>, <code>fn_credits_earned</code>, <code>fn_term_credit_load</code></td><td>Term GPA; credits earned (once per course); credits registered in a term</td></tr>
+<tr><td><code>fn_missing_prerequisites</code>, <code>fn_schedule_conflict</code></td><td>Unsatisfied prerequisites; overlapping meetings with the student's timetable</td></tr>
+<tr><td><code>fn_registration_error(student, section)</code></td><td>Evaluates all registration rules in a fixed order and returns the first violation (code + message) or NULL</td></tr>
+<tr><td><code>fn_lock_section_seats</code>, <code>fn_has_other_section</code>, <code>fn_waitlist_position</code>, <code>fn_promote_waitlist</code></td><td>Concurrency-safe seat counting and waiting-list management (SECURITY DEFINER)</td></tr>
+<tr><td><code>fn_letter_grade</code>, <code>fn_final_percent</code></td><td>Weighted percentage of an enrollment and its conversion to a letter grade</td></tr>
+<tr><td><code>fn_compute_term_standing</code>, <code>fn_recompute_standing</code></td><td>Official term record and its recomputation after a late grade change</td></tr>
+<tr><td><code>fn_degree_audit(student)</code></td><td>Four degree requirements with required/achieved/met</td></tr>
+<tr><td><code>fn_prerequisite_chain(course_code)</code></td><td>Recursive prerequisite chain with depth and path, cycle-safe</td></tr>
+<tr><td><code>fn_current_person_id</code>, <code>fn_is_registrar</code>, <code>fn_teaches_section</code>, <code>fn_owns_enrollment</code></td><td>Identity helpers used by the RLS policies</td></tr>
+</tbody></table>
+<p>The GPA function shows how grade replacement is implemented with a window function &ndash; only the latest
+GPA-bearing attempt of each course (<code>rn = 1</code>) is counted:</p>
+<pre class="sql" style="break-inside:avoid">CREATE OR REPLACE FUNCTION fn_cumulative_gpa(p_student_id integer, p_as_of_term_id smallint DEFAULT NULL)
+RETURNS numeric
+LANGUAGE sql STABLE
+SET search_path = academic, pg_temp
+AS $$
+    WITH attempts AS (
+        SELECT c.credits, g.grade_points,
+               row_number() OVER (PARTITION BY s.course_id ORDER BY t.start_date DESC) AS rn
+        FROM enrollment e
+        JOIN course_section s ON s.section_id = e.section_id
+        JOIN academic_term  t ON t.term_id    = s.term_id
+        JOIN course         c ON c.course_id  = s.course_id
+        JOIN grade_scale    g ON g.grade_code = e.grade_code
+        WHERE e.student_id = p_student_id
+          AND g.counts_in_gpa
+          AND (p_as_of_term_id IS NULL
+               OR t.start_date &lt;= (SELECT start_date FROM academic_term WHERE term_id = p_as_of_term_id))
+    )
+    SELECT round(sum(grade_points * credits) / NULLIF(sum(credits), 0), 2)
+    FROM attempts
+    WHERE rn = 1;
+$$;</pre>
+
+<h2>8.4 Triggers</h2>
+<table class="data">
+<thead><tr><th>Trigger</th><th>Table / timing</th><th>Rule enforced</th></tr></thead>
+<tbody>
+<tr><td><code>trg_prerequisite_no_cycle</code></td><td>course_prerequisite, BEFORE INSERT/UPDATE</td><td>Recursive search: the new edge must not close a cycle (UR010)</td></tr>
+<tr><td><code>trg_section_room_capacity</code></td><td>course_section, BEFORE INSERT/UPDATE OF capacity, room_id</td><td>Capacity &le; room capacity for in-person sections (UR011)</td></tr>
+<tr><td><code>trg_section_after_update</code></td><td>course_section, AFTER UPDATE</td><td>Cancellation drops registrations and clears the waiting list; more capacity promotes waiting students; re-checks clashes after room/instructor change</td></tr>
+<tr><td><code>trg_meeting_clash</code></td><td>section_meeting, AFTER</td><td>No room or instructor double-booking in the same term (UR012)</td></tr>
+<tr><td><code>trg_enrollment_before</code></td><td>enrollment, BEFORE INSERT/UPDATE</td><td>State machine (ENROLLED &rarr; DROPPED / WITHDRAWN / COMPLETED), deadlines, grade-posting rules, closed-term reason, locked seat check</td></tr>
+<tr><td><code>trg_enrollment_after</code></td><td>enrollment, AFTER</td><td>Removes the waiting-list entry, promotes the next student after a drop, writes the grade audit, recomputes standing for closed terms</td></tr>
+<tr><td><code>trg_waitlist_before_insert</code></td><td>waitlist, BEFORE INSERT</td><td>No waiting for a cancelled section or for a section the student is already enrolled in</td></tr>
+<tr><td><code>trg_assessment_weights</code></td><td>assessment, BEFORE INSERT/UPDATE</td><td>Weights of a section total &le; 100 % (UR030)</td></tr>
+<tr><td><code>trg_assessment_score_valid</code></td><td>assessment_score, BEFORE</td><td>Score &le; maximum; the enrollment must belong to the assessment's section and be active; grading time stamp (UR031)</td></tr>
+<tr><td><code>trg_person_updated_at</code></td><td>person, BEFORE UPDATE</td><td>Maintains <code>updated_at</code></td></tr>
+</tbody></table>
+<p>The seat check inside <code>trg_enrollment_before</code> is the core of the concurrency protection:</p>
+<pre class="sql" style="font-size:6.59pt;break-inside:avoid">    -- Entering a seat-occupying state: check the section, then capacity.
+    IF NEW.enrollment_status IN (&#x27;ENROLLED&#x27;, &#x27;COMPLETED&#x27;)
+       AND (TG_OP = &#x27;INSERT&#x27; OR OLD.enrollment_status NOT IN (&#x27;ENROLLED&#x27;, &#x27;COMPLETED&#x27;)) THEN
+
+        SELECT * INTO v_seats FROM fn_lock_section_seats(NEW.section_id, NEW.enrollment_id);
+
+        IF v_seats.section_status = &#x27;CANCELLED&#x27; THEN
+            RAISE EXCEPTION &#x27;Section % is cancelled&#x27;, NEW.section_id USING ERRCODE = &#x27;UR021&#x27;;
+        END IF;
+        IF fn_has_other_section(NEW.student_id, v_seats.course_id, v_seats.term_id, NEW.section_id) THEN
+            RAISE EXCEPTION &#x27;Student % already takes another section of this course in %&#x27;, NEW.student_id, v_term.term_code
+                  USING ERRCODE = &#x27;UR022&#x27;;
+        END IF;
+        IF COALESCE(current_setting(&#x27;app.override_capacity&#x27;, true), &#x27;off&#x27;) &lt;&gt; &#x27;on&#x27;
+           AND v_seats.seats_taken &gt;= v_seats.capacity THEN
+            RAISE EXCEPTION &#x27;Section % is full (% of % seats taken)&#x27;, NEW.section_id, v_seats.seats_taken, v_seats.capacity
+                  USING ERRCODE = &#x27;UR001&#x27;;</pre>
+
+<h2>8.5 Stored procedures</h2>
+<table class="data">
+<thead><tr><th>Procedure</th><th>Function</th></tr></thead>
+<tbody>
+<tr><td><code>sp_register_student(student, section, INOUT result)</code></td><td>Authorisation, rule check, insert (or re-activate a dropped row); if full, adds the student to the waiting list and reports the position</td></tr>
+<tr><td><code>sp_drop_enrollment(student, section, as_of)</code></td><td>Leaves a waiting list, drops (before add/drop deadline) or withdraws with W (before withdrawal deadline)</td></tr>
+<tr><td><code>sp_swap_section(student, from, to)</code></td><td>Atomic change of section: drop + register in one transaction; fails completely if the target is full</td></tr>
+<tr><td><code>sp_compute_final_grades(section)</code></td><td>Weighted percentage &rarr; letter (or P/NP) for every student of a section; requires weights = 100 %</td></tr>
+<tr><td><code>sp_close_term(term, assign_incomplete)</code></td><td>Verifies that all grades are posted, writes term standing, suspends students, marks the term COMPLETED, refreshes reporting</td></tr>
+<tr><td><code>sp_award_degree(student, term)</code></td><td>Runs the degree audit, records the award with honours, sets the student GRADUATED</td></tr>
+</tbody></table>
+<figure>
+<svg class="flow" viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif" font-size="11">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#334e68"/></marker></defs>
+  <g stroke="#334e68" stroke-width="1.3" fill="none" marker-end="url(#ar)">
+    <line x1="110" y1="45" x2="110" y2="78"/><line x1="110" y1="118" x2="110" y2="151"/><line x1="110" y1="191" x2="110" y2="224"/>
+    <line x1="200" y1="98" x2="268" y2="98"/><line x1="200" y1="171" x2="268" y2="171"/>
+    <line x1="200" y1="244" x2="268" y2="244"/>
+    <line x1="460" y1="244" x2="508" y2="210"/><line x1="460" y1="244" x2="508" y2="278"/>
+  </g>
+  <rect x="20" y="10" width="180" height="35" rx="17" fill="#e8f1fb" stroke="#2f6fb2"/><text x="110" y="32" text-anchor="middle" font-weight="700">CALL sp_register_student</text>
+  <rect x="20" y="78" width="180" height="40" fill="#fdf3e1" stroke="#c07a12"/><text x="110" y="95" text-anchor="middle">Caller is the student</text><text x="110" y="110" text-anchor="middle">or a registrar?</text>
+  <rect x="20" y="151" width="180" height="40" fill="#fdf3e1" stroke="#c07a12"/><text x="110" y="168" text-anchor="middle">fn_registration_error:</text><text x="110" y="183" text-anchor="middle">11 rules in fixed order</text>
+  <rect x="20" y="224" width="180" height="40" fill="#e8f1fb" stroke="#2f6fb2"/><text x="110" y="241" text-anchor="middle">INSERT enrollment</text><text x="110" y="256" text-anchor="middle">(or re-activate DROPPED)</text>
+  <rect x="268" y="80" width="190" height="36" fill="#fde8e7" stroke="#b42318"/><text x="363" y="102" text-anchor="middle">no &rarr; error UR050</text>
+  <rect x="268" y="148" width="190" height="46" fill="#fde8e7" stroke="#b42318"/><text x="363" y="166" text-anchor="middle">violation &rarr; error UR002&hellip;UR022</text><text x="363" y="182" text-anchor="middle">(transaction rolled back)</text>
+  <rect x="268" y="221" width="192" height="46" fill="#eaf6ec" stroke="#2f8a48"/><text x="364" y="239" text-anchor="middle">trigger: lock section row</text><text x="364" y="255" text-anchor="middle">FOR UPDATE, count seats</text>
+  <rect x="508" y="190" width="200" height="38" fill="#eaf6ec" stroke="#2f8a48"/><text x="608" y="207" text-anchor="middle">seat free &rarr; ENROLLED</text><text x="608" y="221" text-anchor="middle" fill="#52606d" font-size="10">waiting-list entry removed</text>
+  <rect x="508" y="258" width="200" height="38" fill="#fdf3e1" stroke="#c07a12"/><text x="608" y="275" text-anchor="middle">full (UR001 caught) &rarr;</text><text x="608" y="289" text-anchor="middle">WAITLISTED, position n</text>
+  <text x="215" y="93" fill="#52606d" font-size="10">no</text><text x="215" y="166" fill="#52606d" font-size="10">error</text>
+  <text x="118" y="140" fill="#52606d" font-size="10">yes</text><text x="118" y="213" fill="#52606d" font-size="10">ok</text>
+</svg>
+<figcaption>Figure 3 &ndash; Registration flow of <code>sp_register_student</code>.</figcaption>
+</figure>
+<p>A registration attempt is evaluated against the rules in a fixed order (student active &rarr; section exists &rarr;
+term open &rarr; section open &rarr; hold &rarr; already registered or waiting &rarr; other section of the same course
+&rarr; already passed &rarr; prerequisites &rarr; timetable clash &rarr; credit load), so the student always receives
+the most fundamental reason first. The same function is used in the RLS policy for direct inserts, so the rules
+cannot be bypassed by skipping the procedure.</p>
+
+<h2>8.6 Views</h2>
+<table class="data">
+<thead><tr><th>View</th><th>Purpose</th><th>Security</th></tr></thead>
+<tbody>
+<tr><td><code>v_course_attempt</code></td><td>Every graded attempt with flag <i>counts_in_cgpa</i> (latest attempt per course)</td><td>invoker</td></tr>
+<tr><td><code>v_transcript</code></td><td>Official transcript lines with remarks (repeated, pass/fail, withdrawn, incomplete)</td><td>invoker</td></tr>
+<tr><td><code>v_student_gpa</code>, <code>v_student_profile</code></td><td>Set-based GPA/credits of all students; profile with programme, advisor, standing</td><td>invoker</td></tr>
+<tr><td><code>v_student_schedule</code>, <code>v_current_course_progress</code></td><td>Weekly timetable; running percentage of current courses</td><td>invoker</td></tr>
+<tr><td><code>v_waitlist_position</code></td><td>Derived FIFO position in each waiting list</td><td>invoker</td></tr>
+<tr><td><code>v_unmet_core_courses</code>, <code>v_path_to_graduation</code></td><td>Remaining core courses; progress towards the degree</td><td>invoker</td></tr>
+<tr><td><code>v_deans_list</code></td><td>Dean's list per term</td><td>invoker</td></tr>
+<tr><td><code>v_section_overview</code>, <code>v_course_statistics</code>, <code>v_instructor_workload</code></td><td>Aggregates for timetabling and management (no personal data)</td><td>owner</td></tr>
+<tr><td><code>mv_grade_distribution</code></td><td>Materialised grade distribution per section, refreshed at term close</td><td>owner</td></tr>
+</tbody></table>
+<p>Views that expose personal data are created <code>WITH (security_invoker = true)</code>, so the row-level
+security of the underlying tables applies to the person who queries the view: a student who selects from
+<code>v_transcript</code> sees only their own transcript. Aggregate views run with the owner's rights, which lets
+analysts see statistics without access to individual rows.</p>
+
+<!-- ============================================================== 9 SECURITY -->
+<h1 id="security">9&nbsp;&nbsp;Security model</h1>
+<h2>9.1 Roles and privileges</h2>
+<p>All privileges are revoked from <code>PUBLIC</code>; access is granted to four group roles. Demo roles
+(<code>demo_registrar</code>, <code>demo_instructor</code>, <code>demo_student</code>, <code>demo_analyst</code>) are
+members of these groups and are <code>NOLOGIN</code>; they are used with <code>SET ROLE</code> in tests and
+demonstrations, and real users would be created as login roles and mapped to a person in
+<code>user_account</code>.</p>
+<table class="data">
+<thead><tr><th>Object</th><th>ur_registrar</th><th>ur_instructor</th><th>ur_student</th><th>ur_analyst</th></tr></thead>
+<tbody>
+<tr><td>Catalogue (course, program, term, section, meeting, room, grade scale)</td><td>full</td><td>read</td><td>read</td><td>read</td></tr>
+<tr><td>person</td><td>full</td><td>read: id, name, e-mail, phone</td><td>read: id, name, e-mail</td><td>&mdash;</td></tr>
+<tr><td>student, term_standing</td><td>full</td><td>read (RLS: own students / advisees)</td><td>read (RLS: self)</td><td>&mdash;</td></tr>
+<tr><td>enrollment</td><td>full</td><td>read; UPDATE (grade_code) only</td><td>INSERT (student_id, section_id); UPDATE (status); RLS: self</td><td>&mdash;</td></tr>
+<tr><td>waitlist</td><td>full</td><td>read (own sections)</td><td>INSERT, DELETE (self)</td><td>&mdash;</td></tr>
+<tr><td>assessment, assessment_score</td><td>full</td><td>full on own sections</td><td>read own</td><td>&mdash;</td></tr>
+<tr><td>grade_audit</td><td>read only</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+<tr><td>Aggregate views, mv_grade_distribution</td><td>read</td><td>read</td><td>&mdash;</td><td>read</td></tr>
+<tr><td>Procedures</td><td>all</td><td>sp_compute_final_grades</td><td>register, drop, swap</td><td>&mdash;</td></tr>
+</tbody></table>
+<p>Column-level privileges are used where whole-table grants would be too wide: an instructor may update only
+<code>enrollment.grade_code</code>, and a student may insert only <code>(student_id, section_id)</code> &ndash; a student
+can never insert a grade. Even the registrar cannot modify or delete <code>grade_audit</code> rows; they are
+written only by a SECURITY DEFINER function that refuses to run outside a trigger.</p>
+
+<h2>9.2 Row-level security</h2>
+<p>Row-level security is enabled on 9 tables with
+31 policies. Each request is mapped to a person by
+<code>fn_current_person_id()</code> (looks up <code>current_user</code> in <code>user_account</code>). The policies on
+<code>enrollment</code> show the idea; note that the INSERT policy calls the same rule function as the procedure,
+so the business rules also hold for direct inserts:</p>
+<pre class="sql" style="break-inside:avoid">CREATE POLICY pol_enr_student_insert ON enrollment FOR INSERT TO ur_student
+    WITH CHECK (student_id = fn_current_person_id()
+                AND enrollment_status = &#x27;ENROLLED&#x27;
+                AND grade_code IS NULL
+                AND (fn_registration_error(student_id, section_id)).error_code IS NULL);
+CREATE POLICY pol_enr_student_update ON enrollment FOR UPDATE TO ur_student
+    USING (student_id = fn_current_person_id() AND enrollment_status IN (&#x27;ENROLLED&#x27;, &#x27;DROPPED&#x27;))
+    WITH CHECK (student_id = fn_current_person_id()
+                AND (enrollment_status IN (&#x27;DROPPED&#x27;, &#x27;WITHDRAWN&#x27;)</pre>
+<p>Tests #50&ndash;#52 and #69&ndash;#77 (Appendix D) verify the model: a student sees only their own enrollments and cannot read other
+students' dates of birth, an instructor sees exactly the students of their own sections, an instructor cannot post
+a grade in another instructor's section, an analyst cannot read enrollments, nobody can alter the audit trail.</p>
+
+<!-- ============================================================== 10 TRANSACTIONS -->
+<h1 id="tx">10&nbsp;&nbsp;Transactions and concurrency</h1>
+<h2>10.1 Transaction design</h2>
+<ul>
+  <li>Every procedure runs inside the caller's transaction; any error raised by a rule aborts the whole statement, so
+      partial work is never committed (atomicity). <code>sp_swap_section</code> relies on this: if registration in the
+      new section fails, the drop of the old section is rolled back as well (tests #44&ndash;#45).</li>
+  <li>Expected situations are signalled with dedicated SQLSTATE codes of class <code>UR</code> (Appendix C), so a
+      client can react precisely (e.g. show &ldquo;missing prerequisite CS201&rdquo;).</li>
+  <li>The circular foreign key department &harr; instructor is <code>DEFERRABLE INITIALLY DEFERRED</code>, so it is
+      checked at commit.</li>
+  <li>A closed-term grade change requires a reason that is passed in the transaction with
+      <code>SET LOCAL app.grade_change_reason = '&hellip;'</code>; the setting disappears at commit and cannot leak
+      into later transactions.</li>
+</ul>
+
+<h2>10.2 The &ldquo;last seat&rdquo; problem</h2>
+<p>Under PostgreSQL's default isolation level READ COMMITTED, two transactions that each count the seats taken
+and then insert could both see one free seat and both enrol &ndash; a classic lost update / write skew. The
+seat check therefore first locks the section row with <code>SELECT &hellip; FOR UPDATE</code>. A second registration
+for the same section waits until the first commits or aborts and then counts again, so it sees the committed
+enrollment. Different sections are locked independently, so registrations for other courses are not blocked.</p>
+<p>The script <code>scripts/concurrency_demo.sh</code> demonstrates this with two real database sessions competing
+for the last seat. Session A registers and keeps its transaction open for three seconds; session B tries to
+register for the same section at the same time:</p>
+<pre class="out" style="break-inside:avoid">Section 782: capacity set to 10 with 9 seats taken -&gt; ONE seat left
+Student A = 1015, student B = 1031
+
+15:32:44.818  A: BEGIN; CALL sp_register_student(...)
+15:32:44.880  A: ENROLLED in BUS101-001 2027SP - transaction kept open 3 s
+15:32:45.814  B: CALL sp_register_student(...) - blocks on A&#x27;s row lock
+15:32:47.887  A: COMMIT (row lock released)
+15:32:47.897  B: WAITLISTED for BUS101-001 2027SP (position 1)
+
+Final state: capacity 10, enrolled 10, waiting 1  -&gt; never overbooked
+(demo changes rolled back - database unchanged)</pre>
+<p>Session B is blocked by A's row lock and, after A commits, correctly receives a waiting-list position instead of
+a seat; the section is never overbooked. The same lock serialises waiting-list promotion after a drop.</p>
+
+<!-- ============================================================== 11 INDEXES -->
+<h1 id="indexes">11&nbsp;&nbsp;Indexing and performance</h1>
+<p>PostgreSQL automatically indexes primary keys and UNIQUE constraints, but not foreign keys. Additional indexes
+were added for every foreign key that is used for joins or for referential checks on delete, and for the most
+frequent access paths:</p>
+<table class="data">
+<thead><tr><th>Index</th><th>Definition</th><th>Supports</th></tr></thead>
+<tbody>
+<tr><td><code>ix_enrollment_section_status</code></td><td>enrollment (section_id, enrollment_status)</td><td>Seat count at every registration (index-only scan), class rosters</td></tr>
+<tr><td><code>uq_enrollment_student_section</code></td><td>enrollment (student_id, section_id) UNIQUE</td><td>Transcript, timetable, GPA of one student</td></tr>
+<tr><td><code>ix_section_term_course</code></td><td>course_section (term_id, course_id)</td><td>Timetable of a term, &ldquo;other section of the same course&rdquo;</td></tr>
+<tr><td><code>ix_section_instructor_term</code>, <code>ix_section_room_term</code></td><td>course_section (instructor_id / room_id, term_id)</td><td>Clash detection, workload</td></tr>
+<tr><td><code>ix_enrollment_grade</code></td><td>enrollment (grade_code) WHERE grade_code IS NOT NULL</td><td>Partial index for grade statistics</td></tr>
+<tr><td><code>ix_waitlist_section_time</code></td><td>waitlist (section_id, requested_at)</td><td>FIFO order of a waiting list</td></tr>
+<tr><td><code>ix_hold_active</code></td><td>student_hold (student_id) WHERE released_on IS NULL</td><td>Partial index: hold check at registration</td></tr>
+<tr><td><code>ix_person_name</code></td><td>person (lower(last_name), lower(first_name))</td><td>Expression index: case-insensitive name search</td></tr>
+<tr><td><code>ix_term_standing_term</code></td><td>term_standing (term_id)</td><td>Dean's list and standing per term</td></tr>
+<tr><td>other FK indexes</td><td>student(program_id), student(advisor_id), course(dept_id), &hellip;</td><td>Joins and ON DELETE checks</td></tr>
+</tbody></table>
+<h2>11.1 Measured effect</h2>
+<p><code>sql/12_index_benchmark.sql</code> runs the same query with and without an index (inside a transaction
+that drops the index and is rolled back) and records the plans with <code>EXPLAIN ANALYZE</code>:</p>
+<table class="data"><thead><tr><th>Experiment</th><th>Index</th><th>Access path chosen by the planner</th><th>Execution time</th></tr></thead><tbody><tr><td>E1 Seat count of one section (runs at every registration)</td><td>without ix_enrollment_section_status</td><td><code>Seq Scan on enrollment</code></td><td style='text-align:right'>2.645 ms</td></tr><tr><td>E1 Seat count of one section (runs at every registration)</td><td>with ix_enrollment_section_status</td><td><code>Index Only Scan using ix_enrollment_section_status on enrollment</code></td><td style='text-align:right'>0.114 ms</td></tr><tr><td>E2 Case-insensitive name search</td><td>without ix_person_name</td><td><code>Seq Scan on person</code></td><td style='text-align:right'>0.270 ms</td></tr><tr><td>E2 Case-insensitive name search</td><td>with ix_person_name (expression index)</td><td><code>Bitmap Heap Scan on person</code></td><td style='text-align:right'>0.142 ms</td></tr></tbody></table><p class="caption">Measured speed-up with the index &mdash; E1: 23.2&times; faster, E2: 1.9&times; faster.</p>
+<pre class="out" style="font-size:5.96pt;break-inside:avoid">=== E1. Seat count of one section (runs at every registration)
+--- without ix_enrollment_section_status
+                                                 QUERY PLAN                                                  
+-------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=273.12..273.13 rows=1 width=8) (actual rows=1.00 loops=1)
+   -&gt;  Seq Scan on enrollment  (cost=0.00..273.05 rows=28 width=0) (actual rows=27.00 loops=1)
+         Filter: (((enrollment_status)::text = ANY (&#x27;{ENROLLED,COMPLETED}&#x27;::text[])) AND (section_id = 718))
+         Rows Removed by Filter: 10443
+ Planning Time: 1.835 ms
+ Execution Time: 2.645 ms
+
+--- with ix_enrollment_section_status
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=57.02..57.03 rows=1 width=8) (actual rows=1.00 loops=1)
+   -&gt;  Index Only Scan using ix_enrollment_section_status on enrollment  (cost=0.29..56.95 rows=28 width=0) (actual rows=27.00 loops=1)
+         Index Cond: ((section_id = 718) AND (enrollment_status = ANY (&#x27;{ENROLLED,COMPLETED}&#x27;::text[])))
+         Heap Fetches: 27
+         Index Searches: 1
+ Planning Time: 0.492 ms
+ Execution Time: 0.114 ms</pre>
+<p>Without the index, the seat count reads all enrollment rows and discards more than 10,000 of them; with the
+composite index, it reads only the 27 index entries of the section. The benefit grows linearly with the size of the
+table, which matters because this query runs inside every registration while the section row is locked.</p>
+
+<!-- ============================================================== 12 DATA -->
+<h1 id="data">12&nbsp;&nbsp;Sample data</h1>
+<p>Realistic test data is essential for checking the rules and the queries. Instead of inserting random rows,
+<code>scripts/generate_data.py</code> <i>simulates</i> the university of a fictional &ldquo;Northbridge University&rdquo;
+term by term with a fixed random seed (20261213), so every build produces identical data:</p>
+<ul>
+  <li>6 departments, 56 instructors, 22 rooms, 96 courses with prerequisite chains, 7 programmes (five 120-credit
+      bachelor programmes, two 36-credit MSc programmes) with core and elective courses.</li>
+  <li>10 terms from Fall 2022 to Spring 2027: eight completed terms, the current term (Fall 2026, in progress, with
+      assessments and partial scores) and the next term (Spring 2027, registration open, with full sections and
+      waiting lists).</li>
+  <li>New cohorts every fall. Each student chooses courses like a real student: core courses of the recommended
+      term first, only courses whose prerequisites are passed, no timetable clashes, credit limit respected.</li>
+  <li>Grades are drawn from a model of student ability, course difficulty and section effect; some students
+      withdraw (W), a few receive Incomplete (I), which is later resolved through an audited grade change.</li>
+  <li>After the data of a term is loaded, the term is closed with the real procedure <code>CALL sp_close_term</code>
+      and degrees are awarded with <code>CALL sp_award_degree</code>, so standing, suspensions and graduations are
+      produced by the database logic itself, not by the generator.</li>
+  <li>All names, e-mail addresses (<code>*.northbridge.example.edu</code>) and phone numbers are fictitious.</li>
+</ul>
+<div class="twocol"><table class="data"><thead><tr><th>Table</th><th>Rows</th></tr></thead><tbody><tr><td style="text-align:left">academic_term</td><td style="text-align:right">10</td></tr><tr><td style="text-align:left">assessment</td><td style="text-align:right">552</td></tr><tr><td style="text-align:left">assessment_score</td><td style="text-align:right">5043</td></tr><tr><td style="text-align:left">classroom</td><td style="text-align:right">22</td></tr><tr><td style="text-align:left">course</td><td style="text-align:right">96</td></tr><tr><td style="text-align:left">course_prerequisite</td><td style="text-align:right">90</td></tr><tr><td style="text-align:left">course_section</td><td style="text-align:right">918</td></tr><tr><td style="text-align:left">degree_award</td><td style="text-align:right">31</td></tr><tr><td style="text-align:left">department</td><td style="text-align:right">6</td></tr><tr><td style="text-align:left">enrollment</td><td style="text-align:right">10470</td></tr><tr><td style="text-align:left">grade_audit</td><td style="text-align:right">3</td></tr></tbody></table><table class="data"><thead><tr><th>Table</th><th>Rows</th></tr></thead><tbody><tr><td style="text-align:left">grade_scale</td><td style="text-align:right">15</td></tr><tr><td style="text-align:left">instructor</td><td style="text-align:right">56</td></tr><tr><td style="text-align:left">person</td><td style="text-align:right">525</td></tr><tr><td style="text-align:left">program</td><td style="text-align:right">7</td></tr><tr><td style="text-align:left">program_course</td><td style="text-align:right">131</td></tr><tr><td style="text-align:left">section_meeting</td><td style="text-align:right">2269</td></tr><tr><td style="text-align:left">student</td><td style="text-align:right">467</td></tr><tr><td style="text-align:left">student_hold</td><td style="text-align:right">35</td></tr><tr><td style="text-align:left">term_standing</td><td style="text-align:right">1507</td></tr><tr><td style="text-align:left">user_account</td><td style="text-align:right">3</td></tr><tr><td style="text-align:left">waitlist</td><td style="text-align:right">14</td></tr></tbody></table></div><p class="caption">Total: 22,270 rows in 22 tables.</p>
+
+<!-- ============================================================== 13 QUERIES -->
+<h1 id="queries">13&nbsp;&nbsp;Queries and reports</h1>
+<p><code>sql/10_queries.sql</code> contains 30 queries that answer typical questions of students, instructors, the
+registrar and management. They were chosen to exercise a wide range of SQL features. The complete output of the
+last run is stored in <code>output/query_results.txt</code>.</p>
+<table class="data"><thead><tr><th>#</th><th>Question answered</th><th>Main SQL technique</th></tr></thead><tbody><tr><td>Q01</td><td>Course catalogue of the CS department with prerequisites (LEFT JOIN + string_agg)</td><td>LEFT JOIN, string_agg</td></tr><tr><td>Q02</td><td>Official transcript of the demo student with running totals (window functions)</td><td>window SUM() OVER, FILTER</td></tr><tr><td>Q03</td><td>Term-by-term GPA of the demo student and change versus previous term (LAG)</td><td>LAG() window function</td></tr><tr><td>Q04</td><td>Degree audit of the demo student (table function)</td><td>table function</td></tr><tr><td>Q05</td><td>Current weekly timetable of the demo student</td><td>view, ordering</td></tr><tr><td>Q06</td><td>Class roster (first 15) of the largest letter-graded section running now, with progress so far</td><td>CTE + window function</td></tr><tr><td>Q07</td><td>Sections of the next term that are full or nearly full</td><td>window function on a view</td></tr><tr><td>Q08</td><td>Waiting lists of the next term (derived FIFO positions)</td><td>derived FIFO position (view)</td></tr><tr><td>Q09</td><td>RELATIONAL DIVISION - students who have passed EVERY core course of their programme</td><td>relational division (double NOT EXISTS)</td></tr><tr><td>Q10</td><td>Top 3 students by cumulative GPA in every programme (DENSE_RANK over partitions)</td><td>DENSE_RANK() OVER (PARTITION BY)</td></tr><tr><td>Q11</td><td>GPA distribution per programme (percentile_cont, ordered-set aggregates)</td><td>percentile_cont, ntile</td></tr><tr><td>Q12</td><td>Grade distribution per department (conditional aggregation / pivot)</td><td>FILTER (pivot)</td></tr><tr><td>Q13</td><td>&quot;Gatekeeper&quot; courses: highest D/F/W rate (HAVING)</td><td>HAVING, rates</td></tr><tr><td>Q14</td><td>Enrolment by term and programme with subtotals (GROUPING SETS / ROLLUP)</td><td>GROUPING SETS / ROLLUP</td></tr><tr><td>Q15</td><td>RECURSIVE query - complete prerequisite chain of CS490 (Capstone Project)</td><td>recursive function (WITH RECURSIVE)</td></tr><tr><td>Q16</td><td>Courses that unlock the most other courses (reverse recursive closure)</td><td>WITH RECURSIVE closure</td></tr><tr><td>Q17</td><td>Who may register for CS340 next term? (business-rule function in a query)</td><td>LATERAL + business-rule function</td></tr><tr><td>Q18</td><td>Students at risk: on warning/probation AND below C in a running course</td><td>CTE, multi-table join</td></tr><tr><td>Q19</td><td>CORRELATED SUBQUERY - sections graded clearly above their course average</td><td>correlated subquery on materialized view</td></tr><tr><td>Q20</td><td>SET OPERATIONS - this term: in a CS course AND a MATH course (INTERSECT); CS courses taken by non-CS students (EXCEPT)</td><td>INTERSECT / EXCEPT</td></tr><tr><td>Q21</td><td>Cohort retention and graduation by admission term</td><td>FILTER (conditional aggregation)</td></tr><tr><td>Q22</td><td>Time to degree and honours of graduates</td><td>FILTER, string_agg</td></tr><tr><td>Q23</td><td>Instructor workload this term with department subtotals (ROLLUP + GROUPING)</td><td>ROLLUP + GROUPING()</td></tr><tr><td>Q24</td><td>Room utilisation this term (share of the 17 weekly slots in use)</td><td>LEFT JOIN, utilisation ratio</td></tr><tr><td>Q25</td><td>Advisors: number of active advisees and their average GPA (LEFT JOIN + COALESCE)</td><td>LEFT JOIN + COALESCE, HAVING</td></tr><tr><td>Q26</td><td>LATERAL - the 3 most popular free electives of every undergraduate programme</td><td>LATERAL top-N, NOT EXISTS</td></tr><tr><td>Q27</td><td>Dean&#x27;s list and probation counts per term (from the official standing record)</td><td>FILTER counts</td></tr><tr><td>Q28</td><td>JSON export of a transcript (for a web portal / API)</td><td>json_build_object / json_agg</td></tr><tr><td>Q29</td><td>Audit trail of grade changes</td><td>audit trail join</td></tr><tr><td>Q30</td><td>Data-quality check: SQL function and set-based view agree for every student</td><td>function vs. view consistency check</td></tr></tbody></table>
+
+<h2>13.1 Selected results</h2>
+<h3>Q02 &ndash; Official transcript of the demo student with running totals (window functions)</h3>
+<pre class="sql" style="font-size:6.87pt;break-inside:avoid">SELECT term_code, course_code, title, credits, grade_code, quality_points, remark,
+       sum(credits) FILTER (WHERE grade_code NOT IN (&#x27;F&#x27;,&#x27;NP&#x27;,&#x27;W&#x27;,&#x27;I&#x27;))
+           OVER (ORDER BY term_start, course_code ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_credits
+FROM v_transcript
+WHERE student_id = :demo_student
+ORDER BY term_start, course_code;</pre>
+<pre class="out" style="font-size:6.43pt;break-inside:avoid"> term_code | course_code |            title             | credits | grade_code | quality_points |  remark   | running_credits 
+-----------+-------------+------------------------------+---------+------------+----------------+-----------+-----------------
+ 2024FA    | CS101       | Introduction to Programming  |     4.0 | C+         |          9.200 | -         |             4.0
+ 2024FA    | ENGL100     | First-Year Seminar           |     1.0 | P          |              - | Pass/Fail |             5.0
+ 2024FA    | ENGL101     | Academic Writing             |     3.0 | W          |              - | Withdrawn |             5.0
+ 2024FA    | ENGL220     | World Literature             |     3.0 | C+         |          6.900 | -         |             8.0
+ 2024FA    | MATH101     | Calculus I                   |     4.0 | A          |         16.000 | -         |            12.0
+ 2025SP    | CS210       | Computer Organization        |     3.0 | A          |         12.000 | -         |            15.0
+ 2025SP    | ENGL101     | Academic Writing             |     3.0 | A-         |         11.100 | -         |            18.0
+ 2025SP    | MATH102     | Calculus II                  |     4.0 | A          |         16.000 | -         |            22.0
+ 2025SP    | MATH110     | Discrete Mathematics         |     3.0 | A-         |         11.100 | -         |            25.0
+ 2025SP    | MATH210     | Linear Algebra               |     3.0 | B-         |          8.100 | -         |            28.0
+ 2025FA    | CS102       | Object-Oriented Programming  |     4.0 | C          |          8.000 | -         |            32.0
+ 2025FA    | CS230       | Web Development              |     3.0 | A-         |         11.100 | -         |            35.0
+ 2025FA    | MATH220     | Probability and Statistics   |     3.0 | W          |              - | Withdrawn |            35.0
+ 2025FA    | MATH320     | Numerical Methods            |     3.0 | B+         |          9.900 | -         |            38.0
+ 2025FA    | MATH340     | Optimization                 |     3.0 | A          |         12.000 | -         |            41.0
+ 2026SP    | CS201       | Data Structures              |     3.0 | A-         |         11.100 | -         |            44.0
+ 2026SP    | ECON102     | Principles of Macroeconomics |     3.0 | B          |          9.000 | -         |            47.0
+ 2026SP    | MATH201     | Multivariable Calculus       |     4.0 | B-         |         10.800 | -         |            51.0
+ 2026SP    | MATH220     | Probability and Statistics   |     3.0 | B          |          9.000 | -         |            54.0
+ 2026SP    | PHYS101     | Physics I: Mechanics         |     4.0 | B-         |         10.800 | -         |            58.0</pre>
+<h3>Q03 &ndash; Term-by-term GPA of the demo student and change versus previous term (LAG)</h3>
+<pre class="out" style="font-size:6.81pt;break-inside:avoid"> term_code | credits_attempted | credits_earned | term_gpa | change | cumulative_gpa | cumulative_credits |  standing  
+-----------+-------------------+----------------+----------+--------+----------------+--------------------+------------
+ 2024FA    |              15.0 |           12.0 |     2.92 |      - |           2.92 |               12.0 | GOOD
+ 2025SP    |              16.0 |           16.0 |     3.64 |   0.72 |           3.35 |               28.0 | DEANS_LIST
+ 2025FA    |              16.0 |           13.0 |     3.15 |  -0.49 |           3.29 |               41.0 | GOOD
+ 2026SP    |              17.0 |           17.0 |     2.98 |  -0.17 |           3.19 |               58.0 | GOOD</pre>
+<h3>Q04 &ndash; Degree audit of the demo student (table function)</h3>
+<pre class="out" style="break-inside:avoid"> requirement_no |           requirement            | required | achieved | is_met 
+----------------+----------------------------------+----------+----------+--------
+              1 | Total credits earned             |    120.0 |     58.0 | f
+              2 | Upper-level credits (level 300+) |     36.0 |      6.0 | f
+              3 | Core courses passed              |       17 |       11 | f
+              4 | Cumulative GPA                   |     2.00 |     3.19 | t</pre>
+<h3>Q09 &ndash; RELATIONAL DIVISION - students who have passed EVERY core course of their programme</h3>
+<pre class="out" style="break-inside:avoid"> student_number |     student     | program_code | student_status 
+----------------+-----------------+--------------+----------------
+ S20220041      | Ama Kowalski    | BBA          | ACTIVE
+ S20220042      | Arjun Hill      | BBA          | ACTIVE
+ S20220044      | Sophia Petrov   | BBA          | GRADUATED
+ S20220046      | Esther Walker   | BBA          | ACTIVE
+ S20220047      | Harper Mensah   | BBA          | ACTIVE
+ S20220048      | Lily Singh      | BBA          | ACTIVE
+ S20220049      | Lucia Hill      | BBA          | ACTIVE
+ S20220052      | Jack Aliyev     | BBA          | GRADUATED
+ S20220053      | Liam Bianchi    | BBA          | GRADUATED
+ S20220055      | Mariam Rakhimov | BBA          | GRADUATED
+ S20220001      | Jackson Adams   | BSC-CS       | GRADUATED
+ S20220003      | Camila Torres   | BSC-CS       | GRADUATED
+... (8 more rows not shown)</pre>
+<h3>Q10 &ndash; Top 3 students by cumulative GPA in every programme (DENSE_RANK over partitions)</h3>
+<pre class="sql" style="break-inside:avoid">SELECT program_code, rnk, student_number, student, cumulative_gpa, credits_earned
+FROM (
+    SELECT pr.program_code, st.student_number, p.first_name || &#x27; &#x27; || p.last_name AS student,
+           g.cumulative_gpa, g.credits_earned,
+           dense_rank() OVER (PARTITION BY pr.program_code ORDER BY g.cumulative_gpa DESC) AS rnk
+    FROM v_student_gpa g
+    JOIN student st ON st.student_id = g.student_id
+    JOIN person p ON p.person_id = st.student_id
+    JOIN program pr ON pr.program_id = st.program_id
+    WHERE g.credits_earned &gt;= 30 AND st.student_status IN (&#x27;ACTIVE&#x27;, &#x27;GRADUATED&#x27;)
+) ranked
+WHERE rnk &lt;= 3
+ORDER BY program_code, rnk, student_number;</pre>
+<pre class="out" style="break-inside:avoid"> program_code | rnk | student_number |      student       | cumulative_gpa | credits_earned 
+--------------+-----+----------------+--------------------+----------------+----------------
+ BBA          |   1 | S20220055      | Mariam Rakhimov    |           3.99 |          122.0
+ BBA          |   2 | S20220047      | Harper Mensah      |           3.97 |          118.0
+ BBA          |   3 | S20250060      | Freya Muller       |           3.83 |           31.0
+ BSC-CS       |   1 | S20220016      | Elif Adams         |           3.95 |          109.0
+ BSC-CS       |   2 | S20240021      | Mateo Hernandez    |           3.92 |           68.0
+ BSC-CS       |   3 | S20230008      | Sophia Rahman      |           3.79 |          100.0
+ BSC-ECON     |   1 | S20230060      | Amelia Tursunov    |           3.77 |          105.0
+ BSC-ECON     |   2 | S20250074      | William Anderson   |           3.75 |           32.0
+ BSC-ECON     |   3 | S20250080      | Jun Thomas         |           3.72 |           33.0
+ BSC-MATH     |   1 | S20220026      | Arman Zhang        |           3.98 |          135.0
+ BSC-MATH     |   2 | S20240025      | Lukas Sharma       |           3.91 |           67.0
+ BSC-MATH     |   3 | S20240026      | Ava Clark          |           3.88 |           61.0
+ BSC-PHYS     |   1 | S20240042      | Esther Harris      |           3.99 |           64.0
+ BSC-PHYS     |   2 | S20230037      | Benjamin Johnson   |           3.73 |           97.0
+... (9 more rows not shown)</pre>
+<h3>Q15 &ndash; RECURSIVE query - complete prerequisite chain of CS490 (Capstone Project)</h3>
+<pre class="sql" style="font-size:6.87pt;break-inside:avoid">CREATE OR REPLACE FUNCTION fn_prerequisite_chain(p_course_code varchar)
+RETURNS TABLE (depth integer, prerequisite varchar, title varchar, required_for varchar, min_grade varchar, path text)
+LANGUAGE sql STABLE
+SET search_path = academic, pg_temp
+AS $$
+    WITH RECURSIVE chain AS (
+        SELECT 1 AS depth, p.course_id, p.prereq_course_id, p.min_grade,
+               ARRAY[p.course_id, p.prereq_course_id] AS trail
+        FROM course_prerequisite p
+        JOIN course c ON c.course_id = p.course_id
+        WHERE c.course_code = p_course_code
+      UNION ALL
+        SELECT ch.depth + 1, p.course_id, p.prereq_course_id, p.min_grade,
+               ch.trail || p.prereq_course_id
+        FROM chain ch
+        JOIN course_prerequisite p ON p.course_id = ch.prereq_course_id
+        WHERE p.prereq_course_id &lt;&gt; ALL (ch.trail)          -- cycle guard
+    )
+    SELECT ch.depth, pc.course_code, pc.title, rc.course_code, ch.min_grade,
+           (SELECT string_agg(c2.course_code, &#x27; &lt;- &#x27; ORDER BY x.ord)
+              FROM unnest(ch.trail) WITH ORDINALITY AS x(cid, ord)
+              JOIN course c2 ON c2.course_id = x.cid)
+    FROM chain ch
+    JOIN course pc ON pc.course_id = ch.prereq_course_id
+    JOIN course rc ON rc.course_id = ch.course_id
+    ORDER BY ch.depth, pc.course_code;
+$$;</pre>
+<pre class="out" style="font-size:6.59pt;break-inside:avoid"> depth | prerequisite |            title            | required_for | min_grade |                   path                    
+-------+--------------+-----------------------------+--------------+-----------+-------------------------------------------
+     1 | CS320        | Software Engineering        | CS490        | C         | CS490 &lt;- CS320
+     2 | CS201        | Data Structures             | CS320        | D         | CS490 &lt;- CS320 &lt;- CS201
+     3 | CS102        | Object-Oriented Programming | CS201        | C         | CS490 &lt;- CS320 &lt;- CS201 &lt;- CS102
+     4 | CS101        | Introduction to Programming | CS102        | C         | CS490 &lt;- CS320 &lt;- CS201 &lt;- CS102 &lt;- CS101</pre>
+<h3>Q21 &ndash; Cohort retention and graduation by admission term</h3>
+<pre class="out" style="break-inside:avoid"> cohort | degree_level | admitted | active | graduated | suspended | left_university | retention_pct 
+--------+--------------+----------+--------+-----------+-----------+-----------------+---------------
+ 2022FA | BBA          |       16 |      7 |         4 |         4 |               1 |          68.8
+ 2022FA | BSc          |       52 |     23 |        16 |         6 |               7 |          75.0
+ 2023FA | BBA          |       18 |     15 |         0 |         3 |               0 |          83.3
+ 2023FA | BSc          |       55 |     48 |         0 |         4 |               3 |          87.3
+ 2023FA | MSc          |       15 |      8 |         7 |         0 |               0 |         100.0
+ 2024FA | BBA          |       19 |     15 |         0 |         2 |               2 |          78.9
+ 2024FA | BSc          |       60 |     49 |         0 |        10 |               1 |          81.7
+ 2024FA | MSc          |       18 |     13 |         4 |         0 |               1 |          94.4
+ 2025FA | BBA          |       20 |     20 |         0 |         0 |               0 |         100.0
+ 2025FA | BSc          |       63 |     62 |         0 |         0 |               1 |          98.4
+ 2025FA | MSc          |       20 |     17 |         0 |         0 |               3 |          85.0
+ 2026FA | BBA          |       21 |     21 |         0 |         0 |               0 |         100.0
+ 2026FA | BSc          |       68 |     68 |         0 |         0 |               0 |         100.0
+ 2026FA | MSc          |       22 |     22 |         0 |         0 |               0 |         100.0</pre>
+<h3>Q22 &ndash; Time to degree and honours of graduates</h3>
+<pre class="out" style="break-inside:avoid"> program_code | graduates | avg_terms | avg_final_cgpa | with_honors |      honours_awarded       
+--------------+-----------+-----------+----------------+-------------+----------------------------
+ BBA          |         4 |       7.8 |           3.24 |           2 | CUM_LAUDE, SUMMA_CUM_LAUDE
+ BSC-CS       |         4 |       8.0 |           2.96 |           0 | -
+ BSC-ECON     |         4 |       8.0 |           3.17 |           0 | -
+ BSC-MATH     |         5 |       8.0 |           3.25 |           2 | CUM_LAUDE, SUMMA_CUM_LAUDE
+ BSC-PHYS     |         3 |       8.0 |           3.11 |           1 | CUM_LAUDE
+ MSC-CS       |         5 |       3.6 |           3.80 |           4 | DISTINCTION
+ MSC-DS       |         6 |       3.8 |           3.57 |           2 | DISTINCTION</pre>
+<h3>Q27 &ndash; Dean&#x27;s list and probation counts per term (from the official standing record)</h3>
+<pre class="out" style="break-inside:avoid"> term_code | students | deans_list | good | warning | probation | suspension | avg_term_gpa 
+-----------+----------+------------+------+---------+-----------+------------+--------------
+ 2022FA    |       68 |         12 |   44 |      12 |         0 |          0 |         2.72
+ 2023SP    |       66 |         15 |   38 |       4 |         9 |          0 |         2.76
+ 2023FA    |      152 |         26 |  104 |      10 |         3 |          9 |         2.79
+ 2024SP    |      141 |         23 |  109 |       1 |         8 |          0 |         2.93
+ 2024FA    |      237 |         46 |  168 |      15 |         1 |          7 |         2.89
+ 2025SP    |      227 |         51 |  159 |       4 |        13 |          0 |         2.93
+ 2025FA    |      319 |         69 |  228 |       9 |         1 |         12 |         2.95
+ 2026SP    |      297 |         77 |  210 |       3 |         6 |          1 |         3.02</pre>
+<h3>Q29 &ndash; Audit trail of grade changes</h3>
+<pre class="out" style="font-size:4.91pt;break-inside:avoid"> audit_id | student_number | course_code | term_code | old_grade | new_grade | changed_by |    changed_at    |                        reason                         
+----------+----------------+-------------+-----------+-----------+-----------+------------+------------------+-------------------------------------------------------
+        1 | S20220022      | BUS490      | 2026SP    | I         | B-        | postgres   | 2026-12-13 15:32 | Incomplete resolved: outstanding coursework submitted
+        2 | S20220022      | BUS330      | 2026SP    | I         | A         | postgres   | 2026-12-13 15:32 | Incomplete resolved: outstanding coursework submitted
+        3 | S20230022      | BUS301      | 2026SP    | I         | B+        | postgres   | 2026-12-13 15:32 | Incomplete resolved: outstanding coursework submitted</pre>
+<h3>Q30 &ndash; Data-quality check: SQL function and set-based view agree for every student</h3>
+<pre class="out" style="break-inside:avoid"> students_checked | gpa_mismatches | credit_mismatches 
+------------------+----------------+-------------------
+              467 |              0 |                 0</pre>
+
+<!-- ============================================================== 14 TESTING -->
+<h1 id="testing">14&nbsp;&nbsp;Testing</h1>
+<p>The test suite <code>sql/11_tests.sql</code> runs inside one transaction that is rolled back at the end, so it can be
+executed any number of times without changing the database. Helper functions run each test case in a
+sub-transaction, optionally under a specific role (<code>SET LOCAL ROLE</code>), and compare the outcome with the
+expectation:</p>
+<ul>
+  <li><code>t_error(area, name, sql, sqlstate, role)</code> &ndash; the statement must fail with exactly this SQLSTATE
+      (e.g. <code>23505</code> unique violation, <code>UR003</code> missing prerequisite, <code>42501</code> insufficient
+      privilege);</li>
+  <li><code>t_expect(&hellip;)</code> &ndash; a query must return an expected value;</li>
+  <li><code>t_like(&hellip;)</code> &ndash; a procedure's result message must match a pattern.</li>
+</ul>
+<p>Negative tests (the database must <i>reject</i> invalid operations) are as important as positive ones: a schema
+that accepts everything would pass all positive tests. The suite therefore attempts every rule violation of
+Section 3.3, including attempts to bypass the procedures with direct SQL and attempts to exceed a role's
+privileges.</p>
+<table class="data"><thead><tr><th>Area</th><th>Scope</th><th>Tests</th><th>Passed</th></tr></thead><tbody><tr><td>A Integrity</td><td>Declarative integrity (keys, domains, CHECK, EXCLUDE, FK actions)</td><td style='text-align:right'>13</td><td style='text-align:right'>13</td></tr><tr><td>B Triggers</td><td>Triggers (cycles, room/instructor clashes, state machine, grading rules)</td><td style='text-align:right'>10</td><td style='text-align:right'>10</td></tr><tr><td>C Registration</td><td>Registration workflow (procedures, waiting list, RLS bypass attempts)</td><td style='text-align:right'>24</td><td style='text-align:right'>24</td></tr><tr><td>D Grades</td><td>Grades, GPA, standing, term closing and degree award</td><td style='text-align:right'>21</td><td style='text-align:right'>21</td></tr><tr><td>E Security</td><td>Security (roles, column privileges, row-level security)</td><td style='text-align:right'>9</td><td style='text-align:right'>9</td></tr><tr><td>F Consistency</td><td>Whole-database consistency checks</td><td style='text-align:right'>8</td><td style='text-align:right'>8</td></tr><tr class='total'><td>Total</td><td></td><td style='text-align:right'>85</td><td style='text-align:right'>85</td></tr></tbody></table>
+<p>Result of the last run: <b>85 of 85 tests passed</b>. The complete list is in
+Appendix D and in <code>output/test_results.txt</code>.</p>
+
+<!-- ============================================================== 15 CONCLUSION -->
+<h1 id="conclusion">15&nbsp;&nbsp;Conclusion</h1>
+<h2>15.1 Results</h2>
+<p>The project delivers a complete student enrollment and academic records database, designed according to the
+standard methodology and implemented in PostgreSQL:</p>
+<ul>
+  <li>a conceptual model that uses all main ER constructs (weak entity, overlapping/partial ISA, recursive
+      relationship, associative entities, 1:1, 1:N and M:N relationships);</li>
+  <li>a relational schema of 22 tables in BCNF (and 4NF), with one justified and controlled
+      redundancy;</li>
+  <li>all 23 business rules enforced by the database itself: 72 CHECK
+      constraints, 35 foreign keys, an exclusion constraint, 10 triggers,
+      24 functions and 6 procedures;</li>
+  <li>least-privilege security with roles, column privileges and row-level security;</li>
+  <li>correct behaviour under concurrent registration, demonstrated with two sessions;</li>
+  <li>a realistic, reproducible data set produced by simulating ten terms, 30 analytical queries and
+      85 automated tests that all pass.</li>
+</ul>
+<p>Compared with the projects analysed in Section 2, the main improvements are: rules cannot be bypassed, no
+race condition on capacity, no stored GPA, correct handling of repeated courses, true time-overlap detection,
+prerequisite cycle protection, enforced security and a full audit trail of grade changes.</p>
+
+<h2>15.2 Limitations and future work</h2>
+<ul>
+  <li>Holds and suspensions are recorded, but finance, admissions and housing are outside the scope.</li>
+  <li>Room and instructor clashes are checked, but timetables are created manually; automatic timetabling is an
+      optimisation problem outside a database course.</li>
+  <li>Degree requirements are expressed as four numeric rules plus core courses; complex rules (e.g. &ldquo;two of
+      these three courses&rdquo;, concentrations) would need a requirement-group model.</li>
+  <li>For a very large university, <code>enrollment</code> could be partitioned by term, and the waiting-list
+      position could be cached; with the current data volume this is unnecessary.</li>
+  <li>A web or mobile client is not part of the project; the database is ready for one (procedures return messages,
+      SQLSTATE codes are documented, RLS protects the data, Q28 shows a JSON export).</li>
+</ul>
+
+<!-- ============================================================== REFERENCES -->
+<h1 id="refs">References</h1>
+<ol style="font-size:9.5pt">
+  <li>msmrexe, <i>postgres-course-registration-system</i>, GitHub. https://github.com/msmrexe/postgres-course-registration-system</li>
+  <li>Navee-lab, <i>university-sql-project</i>, GitHub. https://github.com/Navee-lab/university-sql-project</li>
+  <li>Sundra731, <i>Week-8-Database-Assignment</i>, GitHub. https://github.com/Sundra731/Week-8-Database-Assignment</li>
+  <li>takitajuar, <i>Course-Management-System-SQL-DATABASE-PROJECT</i>, GitHub. https://github.com/takitajuar/Course-Management-System-SQL-DATABASE-PROJECT</li>
+  <li>Chalmers University of Technology, TDA357 Databases, <i>Lab PM</i> (2018). https://www.cse.chalmers.se/edu/course.2018/TDA357/HT2018/lab</li>
+  <li>University of California San Diego, CSE 132B Database System Applications, <i>Project</i> (2018). https://cseweb.ucsd.edu/classes/sp18/cse132B-a/project.htm</li>
+  <li>Dartmouth College, CS 61 Database Systems, <i>Lab 2: SQL Fundamentals and Querying</i>. https://www.cs.dartmouth.edu/~tjp/cs61/labs/lab2/index.html</li>
+  <li>A. Watt, N. Eng, <i>Database Design</i>, 2nd ed., Appendix A: University Registration Data Model Example. BCcampus Open Education. https://opentextbc.ca/dbdesign01/back-matter/appendix-a-university-registration-data-model-example/</li>
+  <li>Redgate, <i>ER Diagram for a University Database</i>. https://www.red-gate.com/blog/er-diagram-for-a-university-database/</li>
+  <li>Creately, <i>ER Diagrams for a University Management System</i>. https://creately.com/guides/er-diagrams-for-a-university-management-system/</li>
+  <li>R. Elmasri, S. B. Navathe, <i>Fundamentals of Database Systems</i>, 7th ed., Pearson, 2016.</li>
+  <li>A. Silberschatz, H. F. Korth, S. Sudarshan, <i>Database System Concepts</i>, 7th ed., McGraw-Hill, 2019.</li>
+  <li>T. Connolly, C. Begg, <i>Database Systems: A Practical Approach to Design, Implementation and Management</i>, 6th ed., Pearson, 2015.</li>
+  <li>The PostgreSQL Global Development Group, <i>PostgreSQL 18 Documentation</i> (constraints, row security policies, explicit locking, PL/pgSQL). https://www.postgresql.org/docs/18/</li>
+</ol>
+
+<!-- ============================================================== APPENDICES -->
+<h1 id="appendix">Appendix A &ndash; How to build and run</h1>
+<p><b>Requirements:</b> PostgreSQL 16 or newer (server and <code>psql</code>), Python 3 (only to regenerate the data
+or the diagrams), Bash. Alternatively podman or Docker to start a temporary PostgreSQL server.</p>
+<pre>
+# 1. Build with an existing PostgreSQL server (user must be allowed to create databases and roles)
+export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGPASSWORD=...
+./scripts/build_database.sh                # creates university_records, loads schema + data
+./scripts/build_database.sh --tests        # ... and runs tests, queries, benchmark, concurrency demo
+
+# 2. Or start a throw-away PostgreSQL 18 container on 127.0.0.1:5433 and build into it
+./scripts/build_database.sh --container --tests
+
+# 3. Work with the database
+psql -d university_records
+SET search_path TO academic;
+SET ROLE demo_student;                     -- act as the demo student (RLS applies)
+SELECT * FROM v_transcript;
+CALL sp_register_student(fn_current_person_id(), 1234, NULL);
+RESET ROLE;
+
+# 4. Regenerate data / diagrams / this report
+python3 scripts/generate_data.py           # writes sql/09_sample_data.sql
+python3 scripts/draw_diagrams.py           # writes docs/diagrams/*.svg
+python3 scripts/build_report.py            # writes docs/Project_Report.html and .pdf
+</pre>
+<p>Without the build script, the files <code>sql/00_*.sql</code> to <code>sql/09_*.sql</code> can be executed in
+order with <code>psql -f</code> (connect to <code>university_records</code> after file 00). The scripts use psql
+meta-commands (<code>\set</code>, <code>\gset</code>, <code>\echo</code>), so in pgAdmin they must be run from the
+<i>PSQL Tool</i> with <code>\i</code>, not from the plain query editor.</p>
+
+<h2>Appendix B &ndash; Project files</h2>
+<table class="data">
+<thead><tr><th>File</th><th>Content</th></tr></thead>
+<tbody>
+<tr><td><code>sql/00_create_database.sql</code></td><td>Creates the database</td></tr>
+<tr><td><code>sql/01_schema.sql</code></td><td>Schema, domains, 22 tables, keys and constraints</td></tr>
+<tr><td><code>sql/02_functions.sql</code></td><td>Business-rule, GPA, audit and security functions</td></tr>
+<tr><td><code>sql/03_triggers.sql</code></td><td>Trigger functions and triggers</td></tr>
+<tr><td><code>sql/04_procedures.sql</code></td><td>Stored procedures (register, drop, swap, final grades, close term, award degree)</td></tr>
+<tr><td><code>sql/05_views.sql</code></td><td>Views and the materialized view</td></tr>
+<tr><td><code>sql/06_indexes.sql</code></td><td>Secondary indexes</td></tr>
+<tr><td><code>sql/07_security.sql</code></td><td>Roles, privileges, row-level security policies</td></tr>
+<tr><td><code>sql/08_reference_data.sql</code></td><td>Grade scale</td></tr>
+<tr><td><code>sql/09_sample_data.sql</code></td><td>Generated sample data (also closes terms and awards degrees through the procedures)</td></tr>
+<tr><td><code>sql/10_queries.sql</code></td><td>30 analytical queries</td></tr>
+<tr><td><code>sql/11_tests.sql</code></td><td>Automated test suite (85 tests)</td></tr>
+<tr><td><code>sql/12_index_benchmark.sql</code></td><td>Index experiments with EXPLAIN ANALYZE</td></tr>
+<tr><td><code>sql/13_object_inventory.sql</code></td><td>Counts of all database objects</td></tr>
+<tr><td><code>scripts/build_database.sh</code></td><td>One-command build (optionally in a container) and test run</td></tr>
+<tr><td><code>scripts/concurrency_demo.sh</code></td><td>Two concurrent sessions competing for the last seat</td></tr>
+<tr><td><code>scripts/generate_data.py</code></td><td>Deterministic simulation that generates the sample data</td></tr>
+<tr><td><code>scripts/draw_diagrams.py</code>, <code>scripts/build_report.py</code></td><td>Diagram and report generators</td></tr>
+<tr><td><code>output/*.txt</code></td><td>Results of the last build: row counts, object inventory, tests, queries, benchmark, concurrency demo</td></tr>
+<tr><td><code>docs/</code></td><td>This report (HTML, PDF), ER diagrams (SVG, PNG)</td></tr>
+</tbody></table>
+
+<h2>Appendix C &ndash; Custom error codes</h2>
+<table class="data">
+<thead><tr><th>SQLSTATE</th><th>Meaning</th><th>SQLSTATE</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>UR001</td><td>Section full (registration goes to waiting list)</td><td>UR012</td><td>Room or instructor double-booked</td></tr>
+<tr><td>UR002</td><td>Timetable clash</td><td>UR020</td><td>Immutable record</td></tr>
+<tr><td>UR003</td><td>Missing prerequisite</td><td>UR021</td><td>Section does not exist / not open</td></tr>
+<tr><td>UR004</td><td>Active hold</td><td>UR022</td><td>Already in another section of the course</td></tr>
+<tr><td>UR005</td><td>Credit overload</td><td>UR023</td><td>Illegal status change / deadline passed</td></tr>
+<tr><td>UR006</td><td>Course already passed</td><td>UR024</td><td>Grade posting rule violated</td></tr>
+<tr><td>UR007</td><td>Already registered or waiting</td><td>UR025</td><td>Closed-term change without reason</td></tr>
+<tr><td>UR008</td><td>Registration not open for the term</td><td>UR030</td><td>Assessment weights exceed 100 %</td></tr>
+<tr><td>UR009</td><td>Student not active</td><td>UR031</td><td>Invalid score</td></tr>
+<tr><td>UR010</td><td>Prerequisite cycle</td><td>UR040</td><td>Degree requirements not met</td></tr>
+<tr><td>UR011</td><td>Section larger than room</td><td>UR041</td><td>Term cannot be closed (missing grades)</td></tr>
+<tr><td></td><td></td><td>UR050</td><td>Not authorised</td></tr>
+</tbody></table>
+
+<h2>Appendix D &ndash; Complete test results</h2>
+<table class="data tests"><thead><tr><th>#</th><th>Area</th><th>Test case</th><th>Result</th></tr></thead><tbody><tr><td style="text-align:right">1</td><td>A Integrity</td><td>Duplicate course code is rejected (UNIQUE)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">2</td><td>A Integrity</td><td>Malformed e-mail is rejected (DOMAIN email_address)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">3</td><td>A Integrity</td><td>Zero-credit course is rejected (DOMAIN credit_value)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">4</td><td>A Integrity</td><td>Malformed course code is rejected (CHECK regex)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">5</td><td>A Integrity</td><td>Term ending before it starts is rejected (CHECK)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">6</td><td>A Integrity</td><td>Overlapping terms are rejected (EXCLUDE constraint)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">7</td><td>A Integrity</td><td>Course cannot be its own prerequisite (CHECK)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">8</td><td>A Integrity</td><td>Enrollment of an unknown student is rejected (FOREIGN KEY)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">9</td><td>A Integrity</td><td>Deleting a student with academic records is blocked (ON DELETE RESTRICT)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">10</td><td>A Integrity</td><td>ENROLLED row cannot carry a grade (CHECK state invariant)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">11</td><td>A Integrity</td><td>Grade must reference the grade scale (FOREIGN KEY)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">12</td><td>A Integrity</td><td>Generated column course_level cannot be written</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">13</td><td>A Integrity</td><td>One instructor cannot chair two departments (UNIQUE chair_id)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">14</td><td>B Triggers</td><td>Prerequisite cycle is rejected (CS101 would require CS490)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">15</td><td>B Triggers</td><td>Section larger than its room is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">16</td><td>B Triggers</td><td>Room double-booking is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">17</td><td>B Triggers</td><td>Instructor double-booking is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">18</td><td>B Triggers</td><td>Non-overlapping meeting in the same room is accepted</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">19</td><td>B Triggers</td><td>Assessment weights above 100 % are rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">20</td><td>B Triggers</td><td>Score above the maximum is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">21</td><td>B Triggers</td><td>COMPLETED cannot be set without posting a grade (state machine)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">22</td><td>B Triggers</td><td>Grades cannot be posted before the term starts</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">23</td><td>B Triggers</td><td>Pass/fail enrollment cannot receive a letter grade</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">24</td><td>C Registration</td><td>Eligible student registers through sp_register_student</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">25</td><td>C Registration</td><td>Registering twice for the same section is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">26</td><td>C Registration</td><td>Missing prerequisite is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">27</td><td>C Registration</td><td>Course already passed with C or better is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">28</td><td>C Registration</td><td>A student cannot register somebody else</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">29</td><td>C Registration</td><td>Direct INSERT that bypasses the procedure is stopped by the RLS policy</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">30</td><td>C Registration</td><td>Timetable clash with an enrolled section is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">31</td><td>C Registration</td><td>Two sections of the same course in one term are rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">32</td><td>C Registration</td><td>Active hold blocks registration</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">33</td><td>C Registration</td><td>Credit limit per term is enforced</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">34</td><td>C Registration</td><td>Graduated (inactive) student cannot register</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">35</td><td>C Registration</td><td>Registration in a completed term is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">36</td><td>C Registration</td><td>Full section puts the student on the waiting list</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">37</td><td>C Registration</td><td>Waiting student cannot see other students&#x27; queue entries (RLS)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">38</td><td>C Registration</td><td>Registrar drops another student from the full section</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">39</td><td>C Registration</td><td>Freed seat went to the head of the waiting list (trigger)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">40</td><td>C Registration</td><td>Promoted student left the waiting list</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">41</td><td>C Registration</td><td>Raising capacity by 2 promotes 2 waiting students</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">42</td><td>C Registration</td><td>Student drops a course while registration is open</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">43</td><td>C Registration</td><td>Dropped registration can be re-activated</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">44</td><td>C Registration</td><td>Swap into a full section fails as a whole (atomicity)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">45</td><td>C Registration</td><td>After the failed swap the original registration is intact</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">46</td><td>C Registration</td><td>Cancelling a section releases its students</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">47</td><td>C Registration</td><td>... and every registration of the cancelled section is DROPPED</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">48</td><td>D Grades</td><td>Instructor posts a grade in a section they teach</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">49</td><td>D Grades</td><td>Grade posting is written to the audit trail with the actor</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">50</td><td>D Grades</td><td>Instructor cannot grade a section taught by someone else (RLS: 0 rows)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">51</td><td>D Grades</td><td>Instructor cannot change other columns (column privilege)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">52</td><td>D Grades</td><td>Student cannot change a grade (no column privilege)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">53</td><td>D Grades</td><td>Student cannot withdraw after the withdrawal deadline</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">54</td><td>D Grades</td><td>Registrar records a withdrawal before the deadline (back-dated)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">55</td><td>D Grades</td><td>Withdrawal records grade W automatically</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">56</td><td>D Grades</td><td>Instructor computes final grades of a section from weighted scores</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">57</td><td>D Grades</td><td>Every computed letter matches the grade scale for the weighted percentage</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">58</td><td>D Grades</td><td>Changing a grade in a closed term without a reason is rejected</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">59</td><td>D Grades</td><td>With a reason the change succeeds and is audited</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">60</td><td>D Grades</td><td>Audit row stores the reason</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">61</td><td>D Grades</td><td>Official standing record was recomputed after the change</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">62</td><td>D Grades</td><td>Cumulative GPA went up after C -&gt; A</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">63</td><td>D Grades</td><td>Repeated course: only the latest attempt counts in the GPA</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">64</td><td>D Grades</td><td>Degree cannot be awarded when requirements are not met</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">65</td><td>D Grades</td><td>Every awarded degree passes the degree audit</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">66</td><td>D Grades</td><td>A term with ungraded registrations cannot be closed</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">67</td><td>D Grades</td><td>Instructors have no EXECUTE privilege on sp_close_term</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">68</td><td>D Grades</td><td>Even with a mistaken EXECUTE grant, sp_award_degree refuses non-registrars</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">69</td><td>E Security</td><td>Student sees exactly their own enrollments (RLS)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">70</td><td>E Security</td><td>Student sees only one student row: their own</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">71</td><td>E Security</td><td>Student cannot read birth dates (column privilege)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">72</td><td>E Security</td><td>Student transcript view returns only own lines (security_invoker view)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">73</td><td>E Security</td><td>Instructor sees exactly the students of own sections and advisees (RLS)</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">74</td><td>E Security</td><td>Analyst cannot read personal enrollment rows</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">75</td><td>E Security</td><td>Analyst can read the aggregate statistics view</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">76</td><td>E Security</td><td>Nobody can rewrite the grade audit trail - not even the registrar</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">77</td><td>E Security</td><td>Audit writer refuses to run outside a trigger</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">78</td><td>F Consistency</td><td>No section holds more students than its capacity</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">79</td><td>F Consistency</td><td>No student has two overlapping classes in a term</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">80</td><td>F Consistency</td><td>Stored standing equals a fresh recomputation for every record</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">81</td><td>F Consistency</td><td>GPA function and set-based view agree for all students</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">82</td><td>F Consistency</td><td>Suspended students have no registrations after their suspension</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">83</td><td>F Consistency</td><td>Graduates have no registrations after their award term</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">84</td><td>F Consistency</td><td>No waiting-list entry for a section the student is enrolled in</td><td class="pass">PASS</td></tr><tr><td style="text-align:right">85</td><td>F Consistency</td><td>Completed terms contain no ungraded registrations</td><td class="pass">PASS</td></tr></tbody></table>
+
+</body>
+</html>

@@ -1,0 +1,25 @@
+     table_name      | rows  
+---------------------+-------
+ academic_term       |    10
+ assessment          |   552
+ assessment_score    |  5043
+ classroom           |    22
+ course              |    96
+ course_prerequisite |    90
+ course_section      |   918
+ degree_award        |    31
+ department          |     6
+ enrollment          | 10470
+ grade_audit         |     3
+ grade_scale         |    15
+ instructor          |    56
+ person              |   525
+ program             |     7
+ program_course      |   131
+ section_meeting     |  2269
+ student             |   467
+ student_hold        |    35
+ term_standing       |  1507
+ user_account        |     3
+ waitlist            |    14
+

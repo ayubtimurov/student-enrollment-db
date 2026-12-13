@@ -1,0 +1,606 @@
+SET
+Null display is "-".
+
+=== Q01. Course catalogue of the CS department with prerequisites (LEFT JOIN + string_agg)
+ course_code |               title               | credits | course_level |     prerequisites      
+-------------+-----------------------------------+---------+--------------+------------------------
+ CS101       | Introduction to Programming       |     4.0 |          100 | none
+ CS102       | Object-Oriented Programming       |     4.0 |          100 | CS101 (C)
+ CS201       | Data Structures                   |     3.0 |          200 | CS102 (C)
+ CS210       | Computer Organization             |     3.0 |          200 | CS101 (D)
+ CS220       | Database Systems                  |     3.0 |          200 | CS201 (D)
+ CS230       | Web Development                   |     3.0 |          200 | CS101 (D)
+ CS301       | Design and Analysis of Algorithms |     3.0 |          300 | CS201 (C), MATH110 (D)
+ CS310       | Operating Systems                 |     3.0 |          300 | CS201 (D), CS210 (D)
+ CS320       | Software Engineering              |     3.0 |          300 | CS201 (D)
+ CS330       | Computer Networks                 |     3.0 |          300 | CS210 (D)
+ CS340       | Advanced Database Systems         |     3.0 |          300 | CS220 (C)
+ CS350       | Artificial Intelligence           |     3.0 |          300 | CS201 (D), MATH220 (D)
+ CS360       | Computer Security                 |     3.0 |          300 | CS330 (D)
+ CS410       | Machine Learning                  |     3.0 |          400 | CS350 (D), MATH210 (D)
+ CS420       | Distributed Systems               |     3.0 |          400 | CS310 (D), CS330 (D)
+ CS430       | Compiler Construction             |     3.0 |          400 | CS301 (D)
+ CS490       | Capstone Project                  |     4.0 |          400 | CS320 (C)
+
+
+=== Q02. Official transcript of the demo student with running totals (window functions)
+ term_code | course_code |            title             | credits | grade_code | quality_points |  remark   | running_credits 
+-----------+-------------+------------------------------+---------+------------+----------------+-----------+-----------------
+ 2024FA    | CS101       | Introduction to Programming  |     4.0 | C+         |          9.200 | -         |             4.0
+ 2024FA    | ENGL100     | First-Year Seminar           |     1.0 | P          |              - | Pass/Fail |             5.0
+ 2024FA    | ENGL101     | Academic Writing             |     3.0 | W          |              - | Withdrawn |             5.0
+ 2024FA    | ENGL220     | World Literature             |     3.0 | C+         |          6.900 | -         |             8.0
+ 2024FA    | MATH101     | Calculus I                   |     4.0 | A          |         16.000 | -         |            12.0
+ 2025SP    | CS210       | Computer Organization        |     3.0 | A          |         12.000 | -         |            15.0
+ 2025SP    | ENGL101     | Academic Writing             |     3.0 | A-         |         11.100 | -         |            18.0
+ 2025SP    | MATH102     | Calculus II                  |     4.0 | A          |         16.000 | -         |            22.0
+ 2025SP    | MATH110     | Discrete Mathematics         |     3.0 | A-         |         11.100 | -         |            25.0
+ 2025SP    | MATH210     | Linear Algebra               |     3.0 | B-         |          8.100 | -         |            28.0
+ 2025FA    | CS102       | Object-Oriented Programming  |     4.0 | C          |          8.000 | -         |            32.0
+ 2025FA    | CS230       | Web Development              |     3.0 | A-         |         11.100 | -         |            35.0
+ 2025FA    | MATH220     | Probability and Statistics   |     3.0 | W          |              - | Withdrawn |            35.0
+ 2025FA    | MATH320     | Numerical Methods            |     3.0 | B+         |          9.900 | -         |            38.0
+ 2025FA    | MATH340     | Optimization                 |     3.0 | A          |         12.000 | -         |            41.0
+ 2026SP    | CS201       | Data Structures              |     3.0 | A-         |         11.100 | -         |            44.0
+ 2026SP    | ECON102     | Principles of Macroeconomics |     3.0 | B          |          9.000 | -         |            47.0
+ 2026SP    | MATH201     | Multivariable Calculus       |     4.0 | B-         |         10.800 | -         |            51.0
+ 2026SP    | MATH220     | Probability and Statistics   |     3.0 | B          |          9.000 | -         |            54.0
+ 2026SP    | PHYS101     | Physics I: Mechanics         |     4.0 | B-         |         10.800 | -         |            58.0
+
+
+=== Q03. Term-by-term GPA of the demo student and change versus previous term (LAG)
+ term_code | credits_attempted | credits_earned | term_gpa | change | cumulative_gpa | cumulative_credits |  standing  
+-----------+-------------------+----------------+----------+--------+----------------+--------------------+------------
+ 2024FA    |              15.0 |           12.0 |     2.92 |      - |           2.92 |               12.0 | GOOD
+ 2025SP    |              16.0 |           16.0 |     3.64 |   0.72 |           3.35 |               28.0 | DEANS_LIST
+ 2025FA    |              16.0 |           13.0 |     3.15 |  -0.49 |           3.29 |               41.0 | GOOD
+ 2026SP    |              17.0 |           17.0 |     2.98 |  -0.17 |           3.19 |               58.0 | GOOD
+
+
+=== Q04. Degree audit of the demo student (table function)
+ requirement_no |           requirement            | required | achieved | is_met 
+----------------+----------------------------------+----------+----------+--------
+              1 | Total credits earned             |    120.0 |     58.0 | f
+              2 | Upper-level credits (level 300+) |     36.0 |      6.0 | f
+              3 | Core courses passed              |       17 |       11 | f
+              4 | Cumulative GPA                   |     2.00 |     3.19 | t
+
+
+=== Q05. Current weekly timetable of the demo student
+ day_name |    time     |  section  |               title               |      room       | instructor 
+----------+-------------+-----------+-----------------------------------+-----------------+------------
+ Mon      | 08:00-08:50 | CS310-001 | Operating Systems                 | Turing Hall 210 | Wilson
+ Mon      | 10:00-10:50 | CS330-002 | Computer Networks                 | Turing Hall 305 | Martinez
+ Mon      | 11:00-11:50 | CS301-001 | Design and Analysis of Algorithms | Turing Hall 202 | Lewis
+ Mon      | 13:00-13:50 | CS220-001 | Database Systems                  | Turing Hall 305 | Muller
+ Tue      | 08:00-09:15 | CS320-001 | Software Engineering              | Turing Hall 201 | Liu
+ Wed      | 08:00-08:50 | CS310-001 | Operating Systems                 | Turing Hall 210 | Wilson
+ Wed      | 10:00-10:50 | CS330-002 | Computer Networks                 | Turing Hall 305 | Martinez
+ Wed      | 11:00-11:50 | CS301-001 | Design and Analysis of Algorithms | Turing Hall 202 | Lewis
+ Wed      | 13:00-13:50 | CS220-001 | Database Systems                  | Turing Hall 305 | Muller
+ Thu      | 08:00-09:15 | CS320-001 | Software Engineering              | Turing Hall 201 | Liu
+ Fri      | 08:00-08:50 | CS310-001 | Operating Systems                 | Turing Hall 210 | Wilson
+ Fri      | 10:00-10:50 | CS330-002 | Computer Networks                 | Turing Hall 305 | Martinez
+ Fri      | 11:00-11:50 | CS301-001 | Design and Analysis of Algorithms | Turing Hall 202 | Lewis
+ Fri      | 13:00-13:50 | CS220-001 | Database Systems                  | Turing Hall 305 | Muller
+
+
+=== Q06. Class roster (first 15) of the largest letter-graded section running now, with progress so far
+   section   | student_number |     student     | program_code | grading_basis | percent_so_far | letter_so_far 
+-------------+----------------+-----------------+--------------+---------------+----------------+---------------
+ ENGL101-002 | S20260042      | Adeyemi, Mehmet | BSC-PHYS     | GRADED        |           73.9 | C
+ ENGL101-002 | S20260064      | Allen, Elif     | BBA          | GRADED        |           72.1 | C-
+ ENGL101-002 | S20260013      | Allen, Tariq    | BSC-CS       | GRADED        |           86.9 | B
+ ENGL101-002 | S20260015      | Bianchi, Mason  | BSC-CS       | GRADED        |           84.5 | B
+ ENGL101-002 | S20260057      | Chen, Sardor    | BBA          | GRADED        |           72.9 | C-
+ ENGL101-002 | S20260050      | Davis, Giulia   | BSC-PHYS     | GRADED        |           89.2 | B+
+ ENGL101-002 | S20260022      | Davis, Lily     | BSC-CS       | GRADED        |           96.3 | A
+ ENGL101-002 | S20260089      | Dubois, Elif    | BSC-ECON     | GRADED        |           84.5 | B
+ ENGL101-002 | S20260044      | Dubois, Henry   | BSC-PHYS     | GRADED        |           83.8 | B
+ ENGL101-002 | S20260071      | Fischer, Tunde  | BBA          | GRADED        |           82.1 | B-
+ ENGL101-002 | S20260033      | Flores, Aria    | BSC-MATH     | GRADED        |           88.9 | B+
+ ENGL101-002 | S20260046      | Flores, Freya   | BSC-PHYS     | GRADED        |           80.8 | B-
+ ENGL101-002 | S20260035      | Flores, Kamila  | BSC-MATH     | GRADED        |           67.8 | D+
+ ENGL101-002 | S20260016      | Garcia, Aisha   | BSC-CS       | GRADED        |           71.6 | C-
+ ENGL101-002 | S20260077      | Kelly, Ivan     | BSC-ECON     | GRADED        |           59.1 | F
+
+
+=== Q07. Sections of the next term that are full or nearly full
+   section   |         title         |    instructor    |    schedule     | capacity | enrolled | waitlisted | seats_available 
+-------------+-----------------------+------------------+-----------------+----------+----------+------------+-----------------
+ CS210-001   | Computer Organization | Amina Lewis      | MWF 10:00-10:50 |       19 |       19 |          5 |               0
+ CS210-002   | Computer Organization | Daniel Williams  | TR 16:00-17:15  |       19 |       19 |          5 |               0
+ BUS310-001  | Operations Management | Alexander Aliyev | MWF 13:00-13:50 |       16 |       16 |          4 |               0
+ ECON320-001 | International Trade   | Karim Garcia     | MWF 08:00-08:50 |       17 |       17 |          0 |               0
+ ECON420-001 | Game Theory           | Camila Flores    | TR 11:00-12:15  |        8 |        5 |          0 |               3
+ PHYS430-001 | Computational Physics | Freya Robinson   | MWF 09:00-09:50 |        9 |        6 |          0 |               3
+
+
+=== Q08. Waiting lists of the next term (derived FIFO positions)
+  section   | position | student_number |    requested     
+------------+----------+----------------+------------------
+ BUS310-001 |        1 | S20230007      | 2026-11-20 09:48
+ BUS310-001 |        2 | S20250072      | 2026-11-20 16:49
+ BUS310-001 |        3 | S20250073      | 2026-11-20 23:55
+ BUS310-001 |        4 | S20250076      | 2026-11-21 06:35
+ CS210-001  |        1 | S20230029      | 2026-11-20 09:56
+ CS210-001  |        2 | S20230036      | 2026-11-20 16:02
+ CS210-001  |        3 | S20240031      | 2026-11-20 23:09
+ CS210-001  |        4 | S20240050      | 2026-11-21 06:23
+ CS210-001  |        5 | S20240052      | 2026-11-21 13:48
+ CS210-002  |        1 | S20230030      | 2026-11-20 09:48
+ CS210-002  |        2 | S20240040      | 2026-11-20 16:29
+ CS210-002  |        3 | S20240050      | 2026-11-20 23:27
+ CS210-002  |        4 | S20240052      | 2026-11-21 06:54
+ CS210-002  |        5 | S20240079      | 2026-11-21 13:56
+
+
+=== Q09. RELATIONAL DIVISION - students who have passed EVERY core course of their programme
+ student_number |     student     | program_code | student_status 
+----------------+-----------------+--------------+----------------
+ S20220041      | Ama Kowalski    | BBA          | ACTIVE
+ S20220042      | Arjun Hill      | BBA          | ACTIVE
+ S20220044      | Sophia Petrov   | BBA          | GRADUATED
+ S20220046      | Esther Walker   | BBA          | ACTIVE
+ S20220047      | Harper Mensah   | BBA          | ACTIVE
+ S20220048      | Lily Singh      | BBA          | ACTIVE
+ S20220049      | Lucia Hill      | BBA          | ACTIVE
+ S20220052      | Jack Aliyev     | BBA          | GRADUATED
+ S20220053      | Liam Bianchi    | BBA          | GRADUATED
+ S20220055      | Mariam Rakhimov | BBA          | GRADUATED
+ S20220001      | Jackson Adams   | BSC-CS       | GRADUATED
+ S20220003      | Camila Torres   | BSC-CS       | GRADUATED
+ S20220007      | Sophia Johnson  | BSC-CS       | GRADUATED
+ S20220008      | Ibrahim Walker  | BSC-CS       | ACTIVE
+ S20220009      | Chloe Yusupov   | BSC-CS       | ACTIVE
+ S20220011      | Mason Adams     | BSC-CS       | GRADUATED
+ S20220015      | Ananya Zhang    | BSC-CS       | ACTIVE
+ S20220016      | Elif Adams      | BSC-CS       | ACTIVE
+ S20220056      | Zainab Kelly    | BSC-ECON     | GRADUATED
+ S20220057      | Karim Flores    | BSC-ECON     | GRADUATED
+
+
+=== Q10. Top 3 students by cumulative GPA in every programme (DENSE_RANK over partitions)
+ program_code | rnk | student_number |      student       | cumulative_gpa | credits_earned 
+--------------+-----+----------------+--------------------+----------------+----------------
+ BBA          |   1 | S20220055      | Mariam Rakhimov    |           3.99 |          122.0
+ BBA          |   2 | S20220047      | Harper Mensah      |           3.97 |          118.0
+ BBA          |   3 | S20250060      | Freya Muller       |           3.83 |           31.0
+ BSC-CS       |   1 | S20220016      | Elif Adams         |           3.95 |          109.0
+ BSC-CS       |   2 | S20240021      | Mateo Hernandez    |           3.92 |           68.0
+ BSC-CS       |   3 | S20230008      | Sophia Rahman      |           3.79 |          100.0
+ BSC-ECON     |   1 | S20230060      | Amelia Tursunov    |           3.77 |          105.0
+ BSC-ECON     |   2 | S20250074      | William Anderson   |           3.75 |           32.0
+ BSC-ECON     |   3 | S20250080      | Jun Thomas         |           3.72 |           33.0
+ BSC-MATH     |   1 | S20220026      | Arman Zhang        |           3.98 |          135.0
+ BSC-MATH     |   2 | S20240025      | Lukas Sharma       |           3.91 |           67.0
+ BSC-MATH     |   3 | S20240026      | Ava Clark          |           3.88 |           61.0
+ BSC-PHYS     |   1 | S20240042      | Esther Harris      |           3.99 |           64.0
+ BSC-PHYS     |   2 | S20230037      | Benjamin Johnson   |           3.73 |           97.0
+ BSC-PHYS     |   3 | S20220031      | Yasmin Kaya        |           3.72 |          119.0
+ BSC-PHYS     |   3 | S20250042      | William Roberts    |           3.72 |           33.0
+ MSC-CS       |   1 | S20230076      | Ama White          |           3.93 |           36.0
+ MSC-CS       |   2 | S20240088      | Lucia Li           |           3.88 |           48.0
+ MSC-CS       |   3 | S20230078      | Kofi Lee           |           3.80 |           36.0
+ MSC-CS       |   3 | S20240086      | Valentina Thompson |           3.80 |           36.0
+ MSC-DS       |   1 | S20230086      | Nikolai Mensah     |           4.00 |           39.0
+ MSC-DS       |   2 | S20240094      | Camila Choi        |           3.98 |           36.0
+ MSC-DS       |   3 | S20240091      | Emma Aliyev        |           3.88 |           33.0
+
+
+=== Q11. GPA distribution per programme (percentile_cont, ordered-set aggregates)
+ program_code | students | mean | p25  | median | p75  | min  | max  
+--------------+----------+------+------+--------+------+------+------
+ MSC-CS       |       27 | 3.19 | 3.00 |   3.47 | 3.73 | 1.48 | 4.00
+ MSC-DS       |       26 | 3.22 | 2.64 |   3.30 | 3.74 | 1.97 | 4.00
+ BSC-PHYS     |       42 | 2.89 | 2.65 |   2.99 | 3.39 | 0.22 | 3.99
+ BSC-MATH     |       50 | 2.86 | 2.40 |   2.93 | 3.51 | 1.05 | 3.98
+ BBA          |       73 | 2.83 | 2.40 |   2.83 | 3.29 | 0.96 | 4.00
+ BSC-ECON     |       58 | 2.78 | 2.35 |   2.81 | 3.17 | 1.08 | 3.92
+ BSC-CS       |       80 | 2.79 | 2.32 |   2.80 | 3.43 | 0.95 | 3.95
+
+
+=== Q12. Grade distribution per department (conditional aggregation / pivot)
+ dept_code | graded | A %  | B %  | C %  | D % | F % | W % | mean_points 
+-----------+--------+------+------+------+-----+-----+-----+-------------
+ ECON      |   1026 | 25.9 | 37.6 | 25.3 | 7.6 | 1.3 | 2.1 |        2.81
+ ENGL      |    995 | 28.2 | 37.8 | 22.5 | 7.5 | 1.2 | 2.7 |        2.86
+ MATH      |   2034 | 30.7 | 34.9 | 23.2 | 6.1 | 1.1 | 3.8 |        2.91
+ BUS       |   1171 | 32.0 | 35.8 | 23.4 | 5.8 | 0.5 | 2.5 |        2.94
+ PHYS      |    483 | 36.4 | 33.5 | 22.6 | 4.3 | 1.0 | 2.1 |        3.01
+ CS        |   1239 | 37.0 | 36.3 | 18.4 | 4.9 | 0.6 | 2.7 |        3.07
+
+
+=== Q13. "Gatekeeper" courses: highest D/F/W rate (HAVING)
+ course_code |                 title                 | students_graded | average_grade_points | pass_rate_pct | dfw_rate_pct 
+-------------+---------------------------------------+-----------------+----------------------+---------------+--------------
+ MATH110     | Discrete Mathematics                  |             207 |                 2.69 |          92.3 |         17.4
+ PHYS102     | Physics II: Electricity and Magnetism |              58 |                 2.75 |          94.8 |         17.2
+ ECON101     | Principles of Microeconomics          |             225 |                 2.65 |          95.1 |         16.9
+ ENGL101     | Academic Writing                      |             321 |                 2.81 |          93.1 |         16.5
+ MATH210     | Linear Algebra                        |             215 |                 2.71 |          93.5 |         15.8
+ BUS340      | Entrepreneurship                      |              60 |                 2.79 |          91.7 |         15.0
+ MATH150     | Statistics for Business and Economics |             205 |                 2.68 |          95.1 |         13.7
+ ECON310     | Public Economics                      |              44 |                 2.75 |          95.5 |         13.6
+ MATH230     | Differential Equations                |              88 |                 2.61 |          96.6 |         13.6
+ ECON102     | Principles of Macroeconomics          |             179 |                 2.75 |          97.2 |         12.8
+
+
+=== Q14. Enrolment by term and programme with subtotals (GROUPING SETS / ROLLUP)
+   term    |  program  | enrollments | students 
+-----------+-----------+-------------+----------
+ 2025FA    | BBA       |         338 |       66
+ 2025FA    | BSC-CS    |         375 |       72
+ 2025FA    | BSC-ECON  |         279 |       53
+ 2025FA    | BSC-MATH  |         243 |       47
+ 2025FA    | BSC-PHYS  |         187 |       38
+ 2025FA    | MSC-CS    |          59 |       22
+ 2025FA    | MSC-DS    |          58 |       21
+ 2025FA    | * total * |        1539 |      319
+ 2025SP    | BBA       |         233 |       47
+ 2025SP    | BSC-CS    |         244 |       49
+ 2025SP    | BSC-ECON  |         186 |       38
+ 2025SP    | BSC-MATH  |         165 |       34
+ 2025SP    | BSC-PHYS  |         139 |       29
+ 2025SP    | MSC-CS    |          46 |       16
+ 2025SP    | MSC-DS    |          41 |       14
+ 2025SP    | * total * |        1054 |      227
+ 2026FA    | BBA       |         413 |       78
+ 2026FA    | BSC-CS    |         439 |       87
+ 2026FA    | BSC-ECON  |         334 |       64
+ 2026FA    | BSC-MATH  |         272 |       53
+ 2026FA    | BSC-PHYS  |         221 |       46
+ 2026FA    | MSC-CS    |          76 |       25
+ 2026FA    | MSC-DS    |          72 |       25
+ 2026FA    | * total * |        1827 |      378
+ 2026SP    | BBA       |         318 |       62
+ 2026SP    | BSC-CS    |         330 |       67
+ 2026SP    | BSC-ECON  |         266 |       52
+ 2026SP    | BSC-MATH  |         219 |       44
+ 2026SP    | BSC-PHYS  |         181 |       37
+ 2026SP    | MSC-CS    |          53 |       20
+ 2026SP    | MSC-DS    |          46 |       15
+ 2026SP    | * total * |        1413 |      297
+ 2027SP    | BBA       |         276 |       54
+ 2027SP    | BSC-CS    |         312 |       61
+ 2027SP    | BSC-ECON  |         218 |       43
+ 2027SP    | BSC-MATH  |         185 |       37
+ 2027SP    | BSC-PHYS  |         154 |       31
+ 2027SP    | MSC-CS    |          55 |       17
+ 2027SP    | MSC-DS    |          41 |       14
+ 2027SP    | * total * |        1241 |      257
+ ALL TERMS | * total * |        7074 |      441
+
+
+=== Q15. RECURSIVE query - complete prerequisite chain of CS490 (Capstone Project)
+ depth | prerequisite |            title            | required_for | min_grade |                   path                    
+-------+--------------+-----------------------------+--------------+-----------+-------------------------------------------
+     1 | CS320        | Software Engineering        | CS490        | C         | CS490 <- CS320
+     2 | CS201        | Data Structures             | CS320        | D         | CS490 <- CS320 <- CS201
+     3 | CS102        | Object-Oriented Programming | CS201        | C         | CS490 <- CS320 <- CS201 <- CS102
+     4 | CS101        | Introduction to Programming | CS102        | C         | CS490 <- CS320 <- CS201 <- CS102 <- CS101
+
+
+=== Q16. Courses that unlock the most other courses (reverse recursive closure)
+ course_code |                 title                 | courses_depending_on_it 
+-------------+---------------------------------------+-------------------------
+ MATH101     | Calculus I                            |                      32
+ CS101       | Introduction to Programming           |                      18
+ MATH102     | Calculus II                           |                      16
+ PHYS101     | Physics I: Mechanics                  |                      12
+ CS102       | Object-Oriented Programming           |                      11
+ CS201       | Data Structures                       |                      10
+ PHYS102     | Physics II: Electricity and Magnetism |                       9
+ ECON101     | Principles of Microeconomics          |                       8
+ MATH210     | Linear Algebra                        |                       8
+ BUS101      | Introduction to Business              |                       7
+
+
+=== Q17. Who may register for CS340 next term? (business-rule function in a query)
+ student_number | program_code | error_code |                      result                      
+----------------+--------------+------------+--------------------------------------------------
+ S20230006      | BSC-CS       | -          | eligible
+ S20240004      | BSC-CS       | -          | eligible
+ S20240012      | BSC-CS       | -          | eligible
+ S20240001      | BSC-CS       | UR002      | CS340-001 clashes with CS420-001
+ S20240002      | BSC-CS       | UR002      | CS340-001 clashes with CS420-001
+ S20240003      | BSC-CS       | UR002      | CS340-001 clashes with CS420-001
+ S20240011      | BSC-CS       | UR002      | CS340-001 clashes with CS420-001
+ S20240015      | BSC-CS       | UR002      | CS340-001 clashes with CS420-001
+ S20240021      | BSC-CS       | UR002      | CS340-001 clashes with CS410-001
+ S20220014      | BSC-CS       | UR003      | Missing prerequisite(s) for CS340: CS220 (min C)
+ S20230011      | BSC-CS       | UR003      | Missing prerequisite(s) for CS340: CS220 (min C)
+ S20230012      | BSC-CS       | UR003      | Missing prerequisite(s) for CS340: CS220 (min C)
+ S20230015      | BSC-CS       | UR003      | Missing prerequisite(s) for CS340: CS220 (min C)
+ S20230016      | BSC-CS       | UR003      | Missing prerequisite(s) for CS340: CS220 (min C)
+ S20240019      | BSC-CS       | UR003      | Missing prerequisite(s) for CS340: CS220 (min C)
+
+
+=== Q18. Students at risk: on warning/probation AND below C in a running course
+ student_number | program_code | standing  | cumulative_gpa | course_code | percent_so_far | letter_so_far | advisor  
+----------------+--------------+-----------+----------------+-------------+----------------+---------------+----------
+ S20250071      | BSC-ECON     | PROBATION |           1.19 | ECON101     |           56.4 | F             | Garcia
+ S20250071      | BSC-ECON     | PROBATION |           1.19 | ECON202     |           59.9 | F             | Garcia
+ S20250071      | BSC-ECON     | PROBATION |           1.19 | MATH150     |           60.2 | D             | Garcia
+ S20250009      | BSC-CS       | PROBATION |           1.35 | CS101       |           64.4 | D             | Wilson
+ S20250009      | BSC-CS       | PROBATION |           1.35 | MATH150     |           65.6 | D             | Wilson
+ S20230038      | BSC-PHYS     | PROBATION |           1.87 | PHYS301     |           66.8 | D             | Demir
+ S20250025      | BSC-MATH     | PROBATION |           1.65 | MATH340     |           67.0 | D+            | Bianchi
+ S20250071      | BSC-ECON     | PROBATION |           1.19 | BUS110      |           67.3 | D+            | Garcia
+ S20220033      | BSC-PHYS     | WARNING   |           1.99 | MATH340     |           67.8 | D+            | Demir
+ S20220033      | BSC-PHYS     | WARNING   |           1.99 | ENGL310     |           68.7 | D+            | Demir
+ S20250009      | BSC-CS       | PROBATION |           1.35 | BUS110      |           69.6 | D+            | Wilson
+ S20250025      | BSC-MATH     | PROBATION |           1.65 | CS230       |           69.8 | D+            | Bianchi
+ S20250043      | BSC-PHYS     | WARNING   |           1.87 | MATH102     |           70.9 | C-            | Robinson
+ S20220033      | BSC-PHYS     | WARNING   |           1.99 | ECON340     |           71.2 | C-            | Demir
+
+
+=== Q19. CORRELATED SUBQUERY - sections graded clearly above their course average
+ term_code |   section   | instructor | graded | mean_grade_points | course_average 
+-----------+-------------+------------+--------+-------------------+----------------
+ 2026SP    | BUS220-002  | Yilmaz     |     21 |              3.75 |           2.97
+ 2025SP    | MATH310-001 | Sato       |     15 |              3.68 |           3.26
+ 2026SP    | ENGL102-002 | Sharma     |     17 |              3.61 |           3.03
+ 2024FA    | CS201-001   | Martinez   |     16 |              3.45 |           2.98
+ 2026SP    | CS301-001   | Garcia     |     15 |              3.43 |           2.95
+ 2025SP    | BUS220-001  | Yilmaz     |     18 |              3.39 |           2.97
+ 2026SP    | CS210-001   | Liu        |     22 |              3.30 |           2.70
+ 2026SP    | ENGL220-001 | Park       |     15 |              3.27 |           2.73
+ 2026SP    | BUS201-001  | Yilmaz     |     16 |              3.23 |           2.71
+ 2025FA    | ENGL101-002 | Sharma     |     28 |              3.22 |           2.67
+
+
+=== Q20. SET OPERATIONS - this term: in a CS course AND a MATH course (INTERSECT); CS courses taken by non-CS students (EXCEPT)
+              question               | students 
+-------------------------------------+----------
+ CS and MATH course this term        |      160
+ In a CS course but not a CS student |      114
+
+
+=== Q21. Cohort retention and graduation by admission term
+ cohort | degree_level | admitted | active | graduated | suspended | left_university | retention_pct 
+--------+--------------+----------+--------+-----------+-----------+-----------------+---------------
+ 2022FA | BBA          |       16 |      7 |         4 |         4 |               1 |          68.8
+ 2022FA | BSc          |       52 |     23 |        16 |         6 |               7 |          75.0
+ 2023FA | BBA          |       18 |     15 |         0 |         3 |               0 |          83.3
+ 2023FA | BSc          |       55 |     48 |         0 |         4 |               3 |          87.3
+ 2023FA | MSc          |       15 |      8 |         7 |         0 |               0 |         100.0
+ 2024FA | BBA          |       19 |     15 |         0 |         2 |               2 |          78.9
+ 2024FA | BSc          |       60 |     49 |         0 |        10 |               1 |          81.7
+ 2024FA | MSc          |       18 |     13 |         4 |         0 |               1 |          94.4
+ 2025FA | BBA          |       20 |     20 |         0 |         0 |               0 |         100.0
+ 2025FA | BSc          |       63 |     62 |         0 |         0 |               1 |          98.4
+ 2025FA | MSc          |       20 |     17 |         0 |         0 |               3 |          85.0
+ 2026FA | BBA          |       21 |     21 |         0 |         0 |               0 |         100.0
+ 2026FA | BSc          |       68 |     68 |         0 |         0 |               0 |         100.0
+ 2026FA | MSc          |       22 |     22 |         0 |         0 |               0 |         100.0
+
+
+=== Q22. Time to degree and honours of graduates
+ program_code | graduates | avg_terms | avg_final_cgpa | with_honors |      honours_awarded       
+--------------+-----------+-----------+----------------+-------------+----------------------------
+ BBA          |         4 |       7.8 |           3.24 |           2 | CUM_LAUDE, SUMMA_CUM_LAUDE
+ BSC-CS       |         4 |       8.0 |           2.96 |           0 | -
+ BSC-ECON     |         4 |       8.0 |           3.17 |           0 | -
+ BSC-MATH     |         5 |       8.0 |           3.25 |           2 | CUM_LAUDE, SUMMA_CUM_LAUDE
+ BSC-PHYS     |         3 |       8.0 |           3.11 |           1 | CUM_LAUDE
+ MSC-CS       |         5 |       3.6 |           3.80 |           4 | DISTINCTION
+ MSC-DS       |         6 |       3.8 |           3.57 |           2 | DISTINCTION
+
+
+=== Q23. Instructor workload this term with department subtotals (ROLLUP + GROUPING)
+ dept |    instructor     | sections | students | credit_hours 
+------+-------------------+----------+----------+--------------
+ BUS  | Esther Sato       |        3 |       48 |        144.0
+ BUS  | -- subtotal --    |       19 |      266 |        798.0
+ CS   | Ella Liu          |        3 |       47 |        141.0
+ CS   | -- subtotal --    |       33 |      352 |       1151.0
+ ECON | Ananya Scott      |        3 |       53 |        159.0
+ ECON | Camila Flores     |        3 |       51 |        153.0
+ ECON | Abigail Schmidt   |        4 |       47 |        141.0
+ ECON | -- subtotal --    |       20 |      272 |        816.0
+ ENGL | Jacob Sharma      |        3 |       60 |        120.0
+ ENGL | Grace Park        |        3 |       53 |        159.0
+ ENGL | Alexander Johnson |        3 |       53 |        105.0
+ ENGL | Aziz Ferrari      |        2 |       47 |        141.0
+ ENGL | -- subtotal --    |       18 |      328 |        810.0
+ MATH | Ananya Tursunov   |        3 |       65 |        195.0
+ MATH | David Sato        |        3 |       55 |        192.0
+ MATH | Sebastian Liu     |        3 |       50 |        150.0
+ MATH | Alexander Rahman  |        3 |       48 |        144.0
+ MATH | -- subtotal --    |       34 |      512 |       1687.0
+ PHYS | -- subtotal --    |       14 |       97 |        329.0
+ ALL  | -- subtotal --    |      138 |     1827 |       5591.0
+
+
+=== Q24. Room utilisation this term (share of the 17 weekly slots in use)
+    building    | room_number | capacity | room_type  | sections | slot_use_pct | avg_seat_fill_pct 
+----------------+-------------+----------+------------+----------+--------------+-------------------
+ Gauss Building | 220         |       30 | SEMINAR    |       15 |         88.2 |              66.4
+ Turing Hall    | 305         |       25 | SEMINAR    |       14 |         82.4 |              58.9
+ Gauss Building | 114         |       40 | LECTURE    |       11 |         64.7 |              74.1
+ Smith Hall     | 310         |       30 | SEMINAR    |       11 |         64.7 |              60.9
+ Austen Hall    | A02         |       35 | LECTURE    |       10 |         58.8 |              88.0
+ Turing Hall    | 210         |       40 | LAB        |        9 |         52.9 |              58.1
+ Keynes Hall    | K12         |       40 | LECTURE    |        8 |         47.1 |              65.9
+ Keynes Hall    | K20         |       25 | SEMINAR    |        8 |         47.1 |              75.5
+ Smith Hall     | 206         |       40 | LECTURE    |        8 |         47.1 |              60.3
+ Curie Center   | C22         |       30 | SEMINAR    |        7 |         41.2 |              38.6
+ Austen Hall    | A01         |       45 | LECTURE    |        5 |         29.4 |              62.2
+ Austen Hall    | A15         |       25 | SEMINAR    |        4 |         23.5 |              87.0
+ Gauss Building | 112         |       45 | LECTURE    |        4 |         23.5 |              42.8
+ Keynes Hall    | K11         |       50 | LECTURE    |        4 |         23.5 |              42.5
+ Turing Hall    | 202         |       45 | LECTURE    |        4 |         23.5 |              33.9
+ Curie Center   | C21         |       40 | LAB        |        3 |         17.6 |              76.7
+ Gauss Building | G01         |       80 | LECTURE    |        3 |         17.6 |              23.3
+ Curie Center   | C10         |       60 | LECTURE    |        2 |         11.8 |              14.2
+ Turing Hall    | 101         |      120 | AUDITORIUM |        2 |         11.8 |              12.9
+ Turing Hall    | 201         |       60 | LECTURE    |        2 |         11.8 |              28.3
+ Smith Hall     | 100         |      100 | AUDITORIUM |        1 |          5.9 |              31.0
+ Smith Hall     | 204         |       50 | LECTURE    |        1 |          5.9 |              68.0
+
+
+=== Q25. Advisors: number of active advisees and their average GPA (LEFT JOIN + COALESCE)
+     advisor     | dept_code |    academic_rank    | active_advisees | advisees_avg_gpa | advisees_at_risk 
+-----------------+-----------+---------------------+-----------------+------------------+------------------
+ Scarlett Yilmaz | BUS       | Assistant Professor |              16 |             2.90 |                0
+ Amelia Wright   | CS        | Assistant Professor |              15 |             2.95 |                0
+ Chiara Costa    | CS        | Professor           |              14 |             2.90 |                0
+ Ananya Scott    | ECON      | Assistant Professor |              14 |             2.68 |                0
+ Amina Lewis     | CS        | Professor           |              13 |             2.91 |                0
+ Hamza Lee       | BUS       | Assistant Professor |              13 |             3.07 |                0
+ Amelia Martinez | CS        | Professor           |              13 |             3.14 |                0
+ Adaeze Green    | ECON      | Professor           |              13 |             2.93 |                0
+ James Novak     | ECON      | Professor           |              12 |             2.88 |                0
+ Esther Sato     | BUS       | Assistant Professor |              12 |             2.83 |                0
+
+
+=== Q26. LATERAL - the 3 most popular free electives of every undergraduate programme
+ program_code | course_code |                 title                 | students 
+--------------+-------------+---------------------------------------+----------
+ BBA          | ENGL220     | World Literature                      |       52
+ BBA          | ENGL310     | Critical Thinking and Argumentation   |       47
+ BBA          | ECON210     | Introductory Econometrics             |       44
+ BSC-CS       | BUS230      | Business Law                          |       42
+ BSC-CS       | ENGL210     | Public Speaking                       |       42
+ BSC-CS       | MATH340     | Optimization                          |       42
+ BSC-ECON     | BUS110      | Financial Accounting                  |       44
+ BSC-ECON     | ENGL220     | World Literature                      |       44
+ BSC-ECON     | ENGL210     | Public Speaking                       |       40
+ BSC-MATH     | MATH150     | Statistics for Business and Economics |       35
+ BSC-MATH     | ENGL310     | Critical Thinking and Argumentation   |       31
+ BSC-MATH     | BUS230      | Business Law                          |       27
+ BSC-PHYS     | CS210       | Computer Organization                 |       24
+ BSC-PHYS     | ENGL210     | Public Speaking                       |       24
+ BSC-PHYS     | ENGL220     | World Literature                      |       24
+
+
+=== Q27. Dean's list and probation counts per term (from the official standing record)
+ term_code | students | deans_list | good | warning | probation | suspension | avg_term_gpa 
+-----------+----------+------------+------+---------+-----------+------------+--------------
+ 2022FA    |       68 |         12 |   44 |      12 |         0 |          0 |         2.72
+ 2023SP    |       66 |         15 |   38 |       4 |         9 |          0 |         2.76
+ 2023FA    |      152 |         26 |  104 |      10 |         3 |          9 |         2.79
+ 2024SP    |      141 |         23 |  109 |       1 |         8 |          0 |         2.93
+ 2024FA    |      237 |         46 |  168 |      15 |         1 |          7 |         2.89
+ 2025SP    |      227 |         51 |  159 |       4 |        13 |          0 |         2.93
+ 2025FA    |      319 |         69 |  228 |       9 |         1 |         12 |         2.95
+ 2026SP    |      297 |         77 |  210 |       3 |         6 |          1 |         3.02
+
+
+=== Q28. JSON export of a transcript (for a web portal / API)
+             transcript_json              
+------------------------------------------
+ {                                       +
+     "name": "Nikolai Mensah",           +
+     "terms": [                          +
+         {                               +
+             "term": "2023FA",           +
+             "courses": [                +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "CS540",  +
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "MATH510",+
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "MATH520",+
+                     "credits": 3.0      +
+                 }                       +
+             ]                           +
+         },                              +
+         {                               +
+             "term": "2024SP",           +
+             "courses": [                +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "CS520",  +
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "W",       +
+                     "course": "MATH610",+
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "MATH620",+
+                     "credits": 3.0      +
+                 }                       +
+             ]                           +
+         },                              +
+         {                               +
+             "term": "2024FA",           +
+             "courses": [                +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "MATH610",+
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "MATH690",+
+                     "credits": 6.0      +
+                 }                       +
+             ]                           +
+         },                              +
+         {                               +
+             "term": "2025SP",           +
+             "courses": [                +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "CS530",  +
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "CS620",  +
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "MATH530",+
+                     "credits": 3.0      +
+                 }                       +
+             ]                           +
+         },                              +
+         {                               +
+             "term": "2025FA",           +
+             "courses": [                +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "CS501",  +
+                     "credits": 3.0      +
+                 },                      +
+                 {                       +
+                     "grade": "A",       +
+                     "course": "CS510",  +
+                     "credits": 3.0      +
+                 }                       +
+             ]                           +
+         }                               +
+     ],                                  +
+     "program": "Data Science (MSc)",    +
+     "cumulative_gpa": 4.00,             +
+     "student_number": "S20230086"       +
+ }
+
+
+=== Q29. Audit trail of grade changes
+ audit_id | student_number | course_code | term_code | old_grade | new_grade | changed_by |    changed_at    |                        reason                         
+----------+----------------+-------------+-----------+-----------+-----------+------------+------------------+-------------------------------------------------------
+        1 | S20220022      | BUS490      | 2026SP    | I         | B-        | postgres   | 2026-12-13 15:32 | Incomplete resolved: outstanding coursework submitted
+        2 | S20220022      | BUS330      | 2026SP    | I         | A         | postgres   | 2026-12-13 15:32 | Incomplete resolved: outstanding coursework submitted
+        3 | S20230022      | BUS301      | 2026SP    | I         | B+        | postgres   | 2026-12-13 15:32 | Incomplete resolved: outstanding coursework submitted
+
+
+=== Q30. Data-quality check: SQL function and set-based view agree for every student
+ students_checked | gpa_mismatches | credit_mismatches 
+------------------+----------------+-------------------
+              467 |              0 |                 0
+

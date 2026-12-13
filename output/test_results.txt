@@ -1,0 +1,99 @@
+
+=================================== TEST RESULTS ===================================
+ no |      area      |                                    test                                    | result 
+----+----------------+----------------------------------------------------------------------------+--------
+  1 | A Integrity    | Duplicate course code is rejected (UNIQUE)                                 | PASS
+  2 | A Integrity    | Malformed e-mail is rejected (DOMAIN email_address)                        | PASS
+  3 | A Integrity    | Zero-credit course is rejected (DOMAIN credit_value)                       | PASS
+  4 | A Integrity    | Malformed course code is rejected (CHECK regex)                            | PASS
+  5 | A Integrity    | Term ending before it starts is rejected (CHECK)                           | PASS
+  6 | A Integrity    | Overlapping terms are rejected (EXCLUDE constraint)                        | PASS
+  7 | A Integrity    | Course cannot be its own prerequisite (CHECK)                              | PASS
+  8 | A Integrity    | Enrollment of an unknown student is rejected (FOREIGN KEY)                 | PASS
+  9 | A Integrity    | Deleting a student with academic records is blocked (ON DELETE RESTRICT)   | PASS
+ 10 | A Integrity    | ENROLLED row cannot carry a grade (CHECK state invariant)                  | PASS
+ 11 | A Integrity    | Grade must reference the grade scale (FOREIGN KEY)                         | PASS
+ 12 | A Integrity    | Generated column course_level cannot be written                            | PASS
+ 13 | A Integrity    | One instructor cannot chair two departments (UNIQUE chair_id)              | PASS
+ 14 | B Triggers     | Prerequisite cycle is rejected (CS101 would require CS490)                 | PASS
+ 15 | B Triggers     | Section larger than its room is rejected                                   | PASS
+ 16 | B Triggers     | Room double-booking is rejected                                            | PASS
+ 17 | B Triggers     | Instructor double-booking is rejected                                      | PASS
+ 18 | B Triggers     | Non-overlapping meeting in the same room is accepted                       | PASS
+ 19 | B Triggers     | Assessment weights above 100 % are rejected                                | PASS
+ 20 | B Triggers     | Score above the maximum is rejected                                        | PASS
+ 21 | B Triggers     | COMPLETED cannot be set without posting a grade (state machine)            | PASS
+ 22 | B Triggers     | Grades cannot be posted before the term starts                             | PASS
+ 23 | B Triggers     | Pass/fail enrollment cannot receive a letter grade                         | PASS
+ 24 | C Registration | Eligible student registers through sp_register_student                     | PASS
+ 25 | C Registration | Registering twice for the same section is rejected                         | PASS
+ 26 | C Registration | Missing prerequisite is rejected                                           | PASS
+ 27 | C Registration | Course already passed with C or better is rejected                         | PASS
+ 28 | C Registration | A student cannot register somebody else                                    | PASS
+ 29 | C Registration | Direct INSERT that bypasses the procedure is stopped by the RLS policy     | PASS
+ 30 | C Registration | Timetable clash with an enrolled section is rejected                       | PASS
+ 31 | C Registration | Two sections of the same course in one term are rejected                   | PASS
+ 32 | C Registration | Active hold blocks registration                                            | PASS
+ 33 | C Registration | Credit limit per term is enforced                                          | PASS
+ 34 | C Registration | Graduated (inactive) student cannot register                               | PASS
+ 35 | C Registration | Registration in a completed term is rejected                               | PASS
+ 36 | C Registration | Full section puts the student on the waiting list                          | PASS
+ 37 | C Registration | Waiting student cannot see other students' queue entries (RLS)             | PASS
+ 38 | C Registration | Registrar drops another student from the full section                      | PASS
+ 39 | C Registration | Freed seat went to the head of the waiting list (trigger)                  | PASS
+ 40 | C Registration | Promoted student left the waiting list                                     | PASS
+ 41 | C Registration | Raising capacity by 2 promotes 2 waiting students                          | PASS
+ 42 | C Registration | Student drops a course while registration is open                          | PASS
+ 43 | C Registration | Dropped registration can be re-activated                                   | PASS
+ 44 | C Registration | Swap into a full section fails as a whole (atomicity)                      | PASS
+ 45 | C Registration | After the failed swap the original registration is intact                  | PASS
+ 46 | C Registration | Cancelling a section releases its students                                 | PASS
+ 47 | C Registration | ... and every registration of the cancelled section is DROPPED             | PASS
+ 48 | D Grades       | Instructor posts a grade in a section they teach                           | PASS
+ 49 | D Grades       | Grade posting is written to the audit trail with the actor                 | PASS
+ 50 | D Grades       | Instructor cannot grade a section taught by someone else (RLS: 0 rows)     | PASS
+ 51 | D Grades       | Instructor cannot change other columns (column privilege)                  | PASS
+ 52 | D Grades       | Student cannot change a grade (no column privilege)                        | PASS
+ 53 | D Grades       | Student cannot withdraw after the withdrawal deadline                      | PASS
+ 54 | D Grades       | Registrar records a withdrawal before the deadline (back-dated)            | PASS
+ 55 | D Grades       | Withdrawal records grade W automatically                                   | PASS
+ 56 | D Grades       | Instructor computes final grades of a section from weighted scores         | PASS
+ 57 | D Grades       | Every computed letter matches the grade scale for the weighted percentage  | PASS
+ 58 | D Grades       | Changing a grade in a closed term without a reason is rejected             | PASS
+ 59 | D Grades       | With a reason the change succeeds and is audited                           | PASS
+ 60 | D Grades       | Audit row stores the reason                                                | PASS
+ 61 | D Grades       | Official standing record was recomputed after the change                   | PASS
+ 62 | D Grades       | Cumulative GPA went up after C -> A                                        | PASS
+ 63 | D Grades       | Repeated course: only the latest attempt counts in the GPA                 | PASS
+ 64 | D Grades       | Degree cannot be awarded when requirements are not met                     | PASS
+ 65 | D Grades       | Every awarded degree passes the degree audit                               | PASS
+ 66 | D Grades       | A term with ungraded registrations cannot be closed                        | PASS
+ 67 | D Grades       | Instructors have no EXECUTE privilege on sp_close_term                     | PASS
+ 68 | D Grades       | Even with a mistaken EXECUTE grant, sp_award_degree refuses non-registrars | PASS
+ 69 | E Security     | Student sees exactly their own enrollments (RLS)                           | PASS
+ 70 | E Security     | Student sees only one student row: their own                               | PASS
+ 71 | E Security     | Student cannot read birth dates (column privilege)                         | PASS
+ 72 | E Security     | Student transcript view returns only own lines (security_invoker view)     | PASS
+ 73 | E Security     | Instructor sees exactly the students of own sections and advisees (RLS)    | PASS
+ 74 | E Security     | Analyst cannot read personal enrollment rows                               | PASS
+ 75 | E Security     | Analyst can read the aggregate statistics view                             | PASS
+ 76 | E Security     | Nobody can rewrite the grade audit trail - not even the registrar          | PASS
+ 77 | E Security     | Audit writer refuses to run outside a trigger                              | PASS
+ 78 | F Consistency  | No section holds more students than its capacity                           | PASS
+ 79 | F Consistency  | No student has two overlapping classes in a term                           | PASS
+ 80 | F Consistency  | Stored standing equals a fresh recomputation for every record              | PASS
+ 81 | F Consistency  | GPA function and set-based view agree for all students                     | PASS
+ 82 | F Consistency  | Suspended students have no registrations after their suspension            | PASS
+ 83 | F Consistency  | Graduates have no registrations after their award term                     | PASS
+ 84 | F Consistency  | No waiting-list entry for a section the student is enrolled in             | PASS
+ 85 | F Consistency  | Completed terms contain no ungraded registrations                          | PASS
+
+
+ tests | passed | failed 
+-------+--------+--------
+    85 |     85 |      0
+
+Details of failed tests (empty = all passed):
+ no | test | expected | actual 
+----+------+----------+--------
+

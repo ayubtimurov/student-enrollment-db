@@ -1,0 +1,11 @@
+Section 782: capacity set to 10 with 9 seats taken -> ONE seat left
+Student A = 1015, student B = 1031
+
+15:32:44.818  A: BEGIN; CALL sp_register_student(...)
+15:32:44.880  A: ENROLLED in BUS101-001 2027SP - transaction kept open 3 s
+15:32:45.814  B: CALL sp_register_student(...) - blocks on A's row lock
+15:32:47.887  A: COMMIT (row lock released)
+15:32:47.897  B: WAITLISTED for BUS101-001 2027SP (position 1)
+
+Final state: capacity 10, enrolled 10, waiting 1  -> never overbooked
+(demo changes rolled back - database unchanged)

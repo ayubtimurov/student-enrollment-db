@@ -1,0 +1,169 @@
+
+=== E1. Seat count of one section (runs at every registration)
+--- without ix_enrollment_section_status
+                                                 QUERY PLAN                                                  
+-------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=273.12..273.13 rows=1 width=8) (actual rows=1.00 loops=1)
+   ->  Seq Scan on enrollment  (cost=0.00..273.05 rows=28 width=0) (actual rows=27.00 loops=1)
+         Filter: (((enrollment_status)::text = ANY ('{ENROLLED,COMPLETED}'::text[])) AND (section_id = 718))
+         Rows Removed by Filter: 10443
+ Planning Time: 1.835 ms
+ Execution Time: 2.645 ms
+
+--- with ix_enrollment_section_status
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=57.02..57.03 rows=1 width=8) (actual rows=1.00 loops=1)
+   ->  Index Only Scan using ix_enrollment_section_status on enrollment  (cost=0.29..56.95 rows=28 width=0) (actual rows=27.00 loops=1)
+         Index Cond: ((section_id = 718) AND (enrollment_status = ANY ('{ENROLLED,COMPLETED}'::text[])))
+         Heap Fetches: 27
+         Index Searches: 1
+ Planning Time: 0.492 ms
+ Execution Time: 0.114 ms
+
+
+=== E2. Case-insensitive name search
+--- without ix_person_name
+                                     QUERY PLAN                                     
+------------------------------------------------------------------------------------
+ Seq Scan on person  (cost=0.00..17.88 rows=3 width=16) (actual rows=10.00 loops=1)
+   Filter: (lower((last_name)::text) = 'garcia'::text)
+   Rows Removed by Filter: 515
+ Planning Time: 0.685 ms
+ Execution Time: 0.270 ms
+
+--- with ix_person_name (expression index)
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on person  (cost=4.35..14.93 rows=10 width=16) (actual rows=10.00 loops=1)
+   Recheck Cond: (lower((last_name)::text) = 'garcia'::text)
+   Heap Blocks: exact=6
+   ->  Bitmap Index Scan on ix_person_name  (cost=0.00..4.35 rows=10 width=0) (actual rows=10.00 loops=1)
+         Index Cond: (lower((last_name)::text) = 'garcia'::text)
+         Index Searches: 1
+ Planning Time: 0.620 ms
+ Execution Time: 0.142 ms
+
+
+=== E3. Transcript of one student (uses the UNIQUE (student_id, section_id) index)
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=89.90..106.91 rows=16 width=161) (actual rows=20.00 loops=1)
+   InitPlan 1
+     ->  Seq Scan on user_account  (cost=0.00..1.04 rows=1 width=4) (actual rows=1.00 loops=1)
+           Filter: ((db_username)::text = 'demo_student'::text)
+           Rows Removed by Filter: 2
+   ->  Nested Loop  (cost=0.55..16.59 rows=1 width=30) (actual rows=1.00 loops=1)
+         ->  Index Scan using student_pkey on student st  (cost=0.27..8.29 rows=1 width=14) (actual rows=1.00 loops=1)
+               Index Cond: (student_id = (InitPlan 1).col1)
+               Index Searches: 1
+         ->  Index Scan using person_pkey on person p  (cost=0.28..8.29 rows=1 width=16) (actual rows=1.00 loops=1)
+               Index Cond: (person_id = (InitPlan 1).col1)
+               Index Searches: 1
+   ->  WindowAgg  (cost=88.32..88.72 rows=16 width=118) (actual rows=20.00 loops=1)
+         Window: w1 AS (PARTITION BY s.course_id, g.counts_in_gpa ORDER BY t.start_date ROWS UNBOUNDED PRECEDING)
+         Storage: Memory  Maximum Storage: 17kB
+         ->  Sort  (cost=88.32..88.36 rows=16 width=67) (actual rows=20.00 loops=1)
+               Sort Key: s.course_id, g.counts_in_gpa, t.start_date DESC
+               Sort Method: quicksort  Memory: 26kB
+               ->  Hash Join  (cost=63.80..88.00 rows=16 width=67) (actual rows=20.00 loops=1)
+                     Hash Cond: ((e.grade_code)::text = (g.grade_code)::text)
+                     ->  Nested Loop  (cost=62.47..86.61 rows=16 width=61) (actual rows=20.00 loops=1)
+                           ->  Nested Loop  (cost=62.32..83.84 rows=16 width=28) (actual rows=20.00 loops=1)
+                                 ->  Hash Join  (cost=62.18..81.78 rows=16 width=19) (actual rows=20.00 loops=1)
+                                       Hash Cond: (s.section_id = e.section_id)
+                                       ->  Seq Scan on course_section s  (cost=0.00..17.18 rows=918 width=10) (actual rows=918.00 loops=1)
+                                       ->  Hash  (cost=61.98..61.98 rows=16 width=17) (actual rows=20.00 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                             ->  Bitmap Heap Scan on enrollment e  (cost=4.45..61.98 rows=16 width=17) (actual rows=20.00 loops=1)
+                                                   Recheck Cond: (student_id = (InitPlan 1).col1)
+                                                   Filter: ((enrollment_status)::text = ANY ('{COMPLETED,WITHDRAWN}'::text[]))
+                                                   Rows Removed by Filter: 10
+                                                   Heap Blocks: exact=7
+                                                   ->  Bitmap Index Scan on uq_enrollment_student_section  (cost=0.00..4.45 rows=22 width=0) (actual rows=36.00 loops=1)
+                                                         Index Cond: (student_id = (InitPlan 1).col1)
+                                                         Index Searches: 1
+                                 ->  Memoize  (cost=0.15..0.18 rows=1 width=13) (actual rows=1.00 loops=20)
+                                       Cache Key: s.term_id
+                                       Cache Mode: logical
+                                       Hits: 16  Misses: 4  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                       ->  Index Scan using academic_term_pkey on academic_term t  (cost=0.14..0.17 rows=1 width=13) (actual rows=1.00 loops=4)
+                                             Index Cond: (term_id = s.term_id)
+                                             Index Searches: 4
+                           ->  Index Scan using course_pkey on course c  (cost=0.14..0.17 rows=1 width=37) (actual rows=1.00 loops=20)
+                                 Index Cond: (course_id = s.course_id)
+                                 Index Searches: 20
+                     ->  Hash  (cost=1.15..1.15 rows=15 width=8) (actual rows=15.00 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                           ->  Seq Scan on grade_scale g  (cost=0.00..1.15 rows=15 width=8) (actual rows=15.00 loops=1)
+ Planning Time: 7.615 ms
+ Execution Time: 1.493 ms
+
+
+=== E4. Index inventory and size
+             index              |         table         |    size    | scans  
+--------------------------------+-----------------------+------------+--------
+ academic_term_pkey             | academic_term         | 16 kB      | 101155
+ ex_term_no_overlap             | academic_term         | 8192 bytes |     11
+ uq_term_code                   | academic_term         | 16 kB      |      0
+ uq_term_year_season            | academic_term         | 16 kB      |      2
+ assessment_pkey                | assessment            | 32 kB      |  10154
+ uq_assessment_title            | assessment            | 40 kB      |    595
+ assessment_score_pkey          | assessment_score      | 128 kB     |    142
+ ix_assessment_score_enr        | assessment_score      | 144 kB     |      4
+ classroom_pkey                 | classroom             | 16 kB      |   1818
+ uq_classroom                   | classroom             | 16 kB      |      0
+ course_course_code_key         | course                | 16 kB      |      0
+ course_pkey                    | course                | 16 kB      | 133213
+ ix_course_dept                 | course                | 16 kB      |      0
+ course_prerequisite_pkey       | course_prerequisite   | 16 kB      |      7
+ ix_prereq_prereq_course        | course_prerequisite   | 16 kB      |     66
+ course_section_pkey            | course_section        | 40 kB      |  48039
+ ix_section_instructor_term     | course_section        | 40 kB      |      3
+ ix_section_room_term           | course_section        | 40 kB      |      0
+ ix_section_term_course         | course_section        | 40 kB      | 154275
+ uq_section                     | course_section        | 56 kB      |    209
+ degree_award_pkey              | degree_award          | 16 kB      |      0
+ ix_degree_award_program        | degree_award          | 16 kB      |      0
+ uq_degree_student_program      | degree_award          | 16 kB      |      2
+ department_dept_code_key       | department            | 16 kB      |      0
+ department_dept_name_key       | department            | 16 kB      |      0
+ department_pkey                | department            | 16 kB      |    181
+ uq_department_chair            | department            | 16 kB      |      0
+ enrollment_pkey                | enrollment            | 248 kB     |  10240
+ ix_enrollment_grade            | enrollment            | 96 kB      |      0
+ ix_enrollment_section_status   | enrollment            | 160 kB     |  13321
+ uq_enrollment_student_section  | enrollment            | 344 kB     | 170266
+ grade_audit_pkey               | grade_audit           | 16 kB      |      0
+ ix_grade_audit_enr             | grade_audit           | 16 kB      |      2
+ grade_scale_pkey               | grade_scale           | 16 kB      |  15088
+ grade_scale_sort_order_key     | grade_scale           | 16 kB      |      0
+ instructor_employee_number_key | instructor            | 16 kB      |      0
+ instructor_pkey                | instructor            | 16 kB      |   1398
+ ix_instructor_dept             | instructor            | 16 kB      |      0
+ uq_mv_grade_distribution       | mv_grade_distribution | 32 kB      |      0
+ ix_person_name                 | person                | 40 kB      |      0
+ person_pkey                    | person                | 32 kB      |    648
+ uq_person_email_ci             | person                | 56 kB      |      0
+ ix_program_dept                | program               | 16 kB      |      3
+ program_pkey                   | program               | 16 kB      |    764
+ program_program_code_key       | program               | 16 kB      |      2
+ uq_program_name_level          | program               | 16 kB      |      0
+ ix_program_course_course       | program_course        | 16 kB      |      2
+ program_course_pkey            | program_course        | 16 kB      |     31
+ section_meeting_pkey           | section_meeting       | 88 kB      |  55095
+ ix_student_admit_term          | student               | 16 kB      |      0
+ ix_student_advisor             | student               | 16 kB      |      0
+ ix_student_program             | student               | 16 kB      |      6
+ student_pkey                   | student               | 32 kB      |  12478
+ student_student_number_key     | student               | 32 kB      |      0
+ ix_hold_active                 | student_hold          | 16 kB      |      0
+ student_hold_pkey              | student_hold          | 16 kB      |      1
+ uq_hold_active_type            | student_hold          | 16 kB      |      0
+ ix_term_standing_term          | term_standing         | 40 kB      |      8
+ term_standing_pkey             | term_standing         | 64 kB      |   5077
+ user_account_person_id_key     | user_account          | 16 kB      |      0
+ user_account_pkey              | user_account          | 16 kB      |      0
+ ix_waitlist_section_time       | waitlist              | 16 kB      |      0
+ waitlist_pkey                  | waitlist              | 16 kB      |   3084
+
